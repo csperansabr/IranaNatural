@@ -49,7 +49,7 @@ app/Admin/Views/     views do admin; layout em app/Admin/Views/layouts/default.p
 storage/             runtime, gitignored, criado sob demanda: logs/, tmp/ (importação), ratelimit/
 database/            schema.sql, migrations/ (migration_vX_Y_descricao.sql), seeds/, scripts/ de manutenção, dumps/ (gitignored)
 scripts/dev/         CLI: simular_webhook, testes InfinitePay, gerar-webhook-secret, opcache_reset
-scripts/setup/       instaladores de uso único (gitignored)
+scripts/setup/       instaladores de uso único (arquivos novos aqui são gitignored)
 scripts/deploy/      ftp-sync/list/delete (WinSCP, gitignored)
 docs/                PROJETO.md (referência técnica + sprints), plano e runbook; docs/interno/ (padrões de segurança, gitignored)
 ```
@@ -113,7 +113,7 @@ Variáveis do `.env`: `APP_ENV (production|development), DB_HOST, DB_NAME, DB_US
 
 ## Riscos conhecidos (abertos)
 
-- `config/database_local.php` (gitignored) contém senha local em texto claro e não é usado pelo código: remover e rotacionar a senha.
+- A senha que estava em `config/database_local.php` (arquivo removido em 2026-12-05) deve ser rotacionada no MySQL local.
 - Senhas antigas expostas no histórico Git (commits citados no `docs/PROJETO.md` §11.1) — confirmar rotação no HostGator.
 - Deploy por FTP sem TLS (porta 21) — preferir FTPS/SFTP no WinSCP.
 - `app/Admin/Views/produtos/form.php` linhas 163/166 geram warning "array offset on null" em `/admin/produtos/novo` (pré-existente).

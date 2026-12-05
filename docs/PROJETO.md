@@ -75,7 +75,7 @@ IranaNatural/
 │   └── dumps/                  # gitignored
 ├── scripts/
 │   ├── dev/                    # simular_webhook, testes InfinitePay, gerar-webhook-secret, opcache_reset
-│   ├── setup/                  # instaladores de uso único (gitignored)
+│   ├── setup/                  # instaladores de uso único
 │   └── deploy/                 # ftp-sync/list/delete.ps1 (gitignored)
 └── docs/
     ├── PROJETO.md              # Este arquivo
