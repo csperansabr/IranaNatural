@@ -7,9 +7,9 @@
  * APAGUE este arquivo após confirmar a execução bem-sucedida.
  */
 
-define('ROOT', dirname(__DIR__));
+define('ROOT', dirname(__DIR__, 2));
 
-require_once ROOT . '/config/database.php';
+require_once ROOT . '/bootstrap/app.php';
 require_once ROOT . '/config/app.php';
 require_once ROOT . '/app/Core/Database.php';
 require_once ROOT . '/app/Core/Session.php';

@@ -5,8 +5,8 @@
  * APAGUE este arquivo imediatamente após a instalação!
  */
 
-define('ROOT', dirname(__DIR__));
-require_once ROOT . '/config/database.php';
+define('ROOT', dirname(__DIR__, 2));
+require_once ROOT . '/bootstrap/app.php';
 require_once ROOT . '/app/Core/Database.php';
 
 use App\Core\Database;
@@ -27,9 +27,9 @@ try {
 
     // 1. Criar tabelas
     echo '<h3>1. Verificando banco de dados...</h3>';
-    $schemaFile = ROOT . '/sql/schema.sql';
+    $schemaFile = ROOT . '/database/schema.sql';
     if (!file_exists($schemaFile)) {
-        throw new Exception("Arquivo sql/schema.sql não encontrado.");
+        throw new Exception("Arquivo database/schema.sql não encontrado.");
     }
 
     $sql    = file_get_contents($schemaFile);
@@ -61,7 +61,7 @@ try {
     echo '<h3>3. Dados de demonstração...</h3>';
     $temCats = $db->query("SELECT COUNT(*) FROM categorias")->fetchColumn();
     if ($temCats == 0) {
-        $seedFile = ROOT . '/sql/seed.sql';
+        $seedFile = ROOT . '/database/seeds/seed.sql';
         if (file_exists($seedFile)) {
             $seedSql  = file_get_contents($seedFile);
             $seedStmts= array_filter(array_map('trim', explode(';', $seedSql)));
@@ -80,9 +80,9 @@ try {
     echo '<h3>4. Verificando diretórios de upload...</h3>';
     $uploadDirs = ['produtos','banners','depoimentos','categorias'];
     foreach ($uploadDirs as $dir) {
-        $path = ROOT . '/uploads/' . $dir;
+        $path = ROOT . '/public/uploads/' . $dir;
         if (!is_dir($path)) mkdir($path, 0755, true);
-        echo "<p class='ok'>✓ uploads/{$dir}/</p>";
+        echo "<p class='ok'>✓ public/uploads/{$dir}/</p>";
     }
 
     echo '<hr>';
