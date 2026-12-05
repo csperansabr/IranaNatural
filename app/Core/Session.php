@@ -6,11 +6,21 @@ class Session
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
+            // Reject session IDs not created by the server (session fixation prevention)
+            ini_set('session.use_strict_mode', '1');
+            // Never expose session ID in URL
+            ini_set('session.use_only_cookies', '1');
+            ini_set('session.use_trans_sid', '0');
+
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+                || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+
             session_name('iran_sess');
             session_set_cookie_params([
-                'lifetime' => 0,        // cookie de sessão (expira ao fechar o browser)
+                'lifetime' => 0,             // cookie de sessão (expira ao fechar o browser)
                 'path'     => '/',
-                'secure'   => false,    // set true when HTTPS is enforced
+                'secure'   => $isHttps,      // auto-detecta HTTPS — true em produção
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);
@@ -19,6 +29,16 @@ class Session
             // Verificar expiração por inatividade/absoluta em toda requisição autenticada
             if (isset($_SESSION['cliente_id'])) {
                 self::_verificarExpiracaoCliente();
+            }
+            if (isset($_SESSION[ADMIN_SESSION])) {
+                self::_verificarExpiracaoAdmin();
+            }
+            // Limpar estado pendente de 2FA se expirado
+            if (isset($_SESSION['_admin_2fa_pending'])) {
+                $pending = $_SESSION['_admin_2fa_pending'];
+                if (!isset($pending['valid_until']) || $pending['valid_until'] < time()) {
+                    unset($_SESSION['_admin_2fa_pending']);
+                }
             }
         }
     }
@@ -107,6 +127,73 @@ class Session
             : 'Sua sessão expirou por inatividade (30 min). Faça login novamente.';
 
         $_SESSION['_flash']['flash_erro'] = $msg;
+    }
+
+    // ── Expiração de sessão do admin ─────────────────────────────
+
+    /**
+     * Inicializa timestamps de controle da sessão administrativa.
+     * Chamado imediatamente após login bem-sucedido.
+     */
+    public static function iniciarSessaoAdmin(): void
+    {
+        $agora = time();
+        $_SESSION['_admin_criado_em'] = $agora;
+        $_SESSION['_admin_ativo_em']  = $agora;
+
+        $adminId = $_SESSION[ADMIN_SESSION]['id'] ?? '?';
+        error_log("[Session] Admin #{$adminId} autenticado — sessão iniciada");
+    }
+
+    private static function _verificarExpiracaoAdmin(): bool
+    {
+        $agora  = time();
+        $criado = $_SESSION['_admin_criado_em'] ?? 0;
+        $ativo  = $_SESSION['_admin_ativo_em']  ?? 0;
+
+        // Sessão legada sem timestamps — inicializar
+        if (!$criado || !$ativo) {
+            $_SESSION['_admin_criado_em'] = $agora;
+            $_SESSION['_admin_ativo_em']  = $agora;
+            return true;
+        }
+
+        $limiteInatividade = defined('SESSION_ADMIN_INATIVIDADE') ? SESSION_ADMIN_INATIVIDADE : 7200;
+        $limiteAbsoluto    = defined('SESSION_ADMIN_ABSOLUTA')    ? SESSION_ADMIN_ABSOLUTA    : 28800;
+
+        if (($agora - $criado) > $limiteAbsoluto) {
+            self::_encerrarSessaoAdmin(true);
+            return false;
+        }
+
+        if (($agora - $ativo) > $limiteInatividade) {
+            self::_encerrarSessaoAdmin(false);
+            return false;
+        }
+
+        $_SESSION['_admin_ativo_em'] = $agora;
+        return true;
+    }
+
+    private static function _encerrarSessaoAdmin(bool $absoluta): void
+    {
+        $adminId = $_SESSION[ADMIN_SESSION]['id'] ?? '?';
+        $motivo  = $absoluta ? 'expiração absoluta (8h)' : 'inatividade (2h)';
+
+        error_log("[Session] Admin #{$adminId} desconectado automaticamente por {$motivo}");
+
+        unset(
+            $_SESSION[ADMIN_SESSION],
+            $_SESSION['_admin_criado_em'],
+            $_SESSION['_admin_ativo_em']
+        );
+
+        $msg = $absoluta
+            ? 'Sessão expirada após 8 horas. Faça login novamente.'
+            : 'Sessão expirada por inatividade (2h). Faça login novamente.';
+
+        $_SESSION['_flash']['flash_msg']  = $msg;
+        $_SESSION['_flash']['flash_type'] = 'warning';
     }
 
     // ── Sessão genérica ──────────────────────────────────────────

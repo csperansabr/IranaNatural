@@ -115,6 +115,89 @@ class PedidosAdminController extends AdminController
         ]);
     }
 
+    public function excluir(int $id): void
+    {
+        if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
+            $this->flash('error', 'Requisição inválida. Recarregue a página.');
+            $this->redirect('/admin/pedidos');
+            return;
+        }
+
+        $pedido = $this->pedidoModel->findById($id);
+        if (!$pedido) {
+            $this->flash('error', 'Pedido não encontrado.');
+            $this->redirect('/admin/pedidos');
+            return;
+        }
+
+        if ($pedido['status'] !== 'aguardando_pagamento') {
+            $this->flash('error', "Pedido {$pedido['numero']} não pode ser excluído — status atual: " . \App\Models\Pedido::statusLabel($pedido['status']) . '.');
+            $this->redirect('/admin/pedidos');
+            return;
+        }
+
+        $this->pedidoModel->delete($id);
+        $this->flash('success', "Pedido {$pedido['numero']} excluído com sucesso.");
+        $this->redirect('/admin/pedidos');
+    }
+
+    /**
+     * POST /admin/pedidos/{id}/reenviar-link
+     *
+     * Reenvia por e-mail o link de pagamento InfinitePay ao cliente
+     * para pedidos com status 'aguardando_pagamento'.
+     */
+    public function reenviarLink(int $id): void
+    {
+        if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
+            $this->json(['ok' => false, 'msg' => 'Requisição inválida. Recarregue a página.'], 403);
+            return;
+        }
+
+        $pedido = $this->pedidoModel->findComCliente($id);
+        if (!$pedido) {
+            $this->json(['ok' => false, 'msg' => 'Pedido não encontrado.'], 404);
+            return;
+        }
+
+        if ($pedido['status'] !== 'aguardando_pagamento') {
+            $this->json(['ok' => false, 'msg' => 'Este pedido não está aguardando pagamento.'], 422);
+            return;
+        }
+
+        $pagamento = (new Pagamento())->findByPedido($id);
+        if (!$pagamento || empty($pagamento['checkout_url'])) {
+            $this->json(['ok' => false, 'msg' => 'Link de pagamento não encontrado para este pedido.'], 422);
+            return;
+        }
+
+        $emailCliente = (string)($pedido['cliente_email'] ?? '');
+        if ($emailCliente === '') {
+            $this->json(['ok' => false, 'msg' => 'E-mail do cliente não disponível.'], 422);
+            return;
+        }
+
+        $cliente = [
+            'nome'     => (string)($pedido['cliente_nome']     ?? ''),
+            'email'    => $emailCliente,
+            'cpf'      => (string)($pedido['cliente_cpf']      ?? ''),
+            'telefone' => (string)($pedido['cliente_telefone'] ?? ''),
+        ];
+
+        try {
+            $itens = $this->pedidoModel->getItens($id);
+            $ok    = Mailer::reenviarLinkPagamento($pedido, $itens, $cliente, $pagamento['checkout_url']);
+            if ($ok) {
+                $this->json(['ok' => true, 'msg' => 'Link enviado para ' . $emailCliente . '.']);
+            } else {
+                $this->json(['ok' => false, 'msg' => 'Falha ao enviar o e-mail. Verifique as configurações de envio.'], 500);
+            }
+        } catch (\Throwable $e) {
+            error_log('[Admin/Pedidos] reenviarLink erro: ' . $e->getMessage());
+            $this->json(['ok' => false, 'msg' => 'Erro ao enviar e-mail: ' . $e->getMessage()], 500);
+        }
+    }
+
     /**
      * POST /admin/pedidos/{id}/consultar-pagamento
      *

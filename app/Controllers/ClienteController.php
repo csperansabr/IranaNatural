@@ -2,9 +2,12 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\InfinitePayProvider;
+use App\Core\RateLimit;
 use App\Core\Session;
 use App\Core\Mailer;
 use App\Models\Cliente;
+use App\Models\Pagamento;
 use App\Models\Pedido;
 use App\Models\Carrinho;
 
@@ -51,8 +54,25 @@ class ClienteController extends Controller
             return;
         }
 
-        $email = trim($_POST['email'] ?? '');
+        $ip    = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        $email = mb_strtolower(trim($_POST['email'] ?? ''));
         $senha = $_POST['senha'] ?? '';
+
+        // Rate limit por IP: 15 tentativas em 15 minutos
+        if (!RateLimit::allow('client_login_ip', $ip, 15, 900)) {
+            $retryAfter = RateLimit::retryAfter('client_login_ip', $ip, 15, 900);
+            Session::flash('flash_erro', 'Muitas tentativas de login. Aguarde ' . ceil($retryAfter / 60) . ' min e tente novamente.');
+            $this->redirect(APP_URL . '/minha-conta/login');
+            return;
+        }
+
+        // Rate limit por e-mail: 10 tentativas em 15 minutos (credential stuffing)
+        $emailKey = hash('sha256', $email);
+        if (!RateLimit::allow('client_login_email', $emailKey, 10, 900)) {
+            Session::flash('flash_erro', 'Conta temporariamente bloqueada. Tente novamente em alguns minutos ou use "Esqueci minha senha".');
+            $this->redirect(APP_URL . '/minha-conta/login');
+            return;
+        }
 
         if (!$email || !$senha) {
             Session::flash('flash_erro', 'Preencha e-mail e senha.');
@@ -62,10 +82,17 @@ class ClienteController extends Controller
 
         $cliente = $this->clienteModel->autenticar($email, $senha);
         if (!$cliente) {
+            // Registrar tentativa falha
+            RateLimit::hit('client_login_ip', $ip, 900);
+            RateLimit::hit('client_login_email', $emailKey, 900);
             Session::flash('flash_erro', 'E-mail ou senha incorretos.');
             $this->redirect(APP_URL . '/minha-conta/login');
             return;
         }
+
+        // Login bem-sucedido — limpar contadores
+        RateLimit::reset('client_login_ip', $ip);
+        RateLimit::reset('client_login_email', $emailKey);
 
         // Capturar session ID ANTES de regenerar (carrinho anônimo usa o ID antigo)
         $sessaoAnterior = session_id();
@@ -319,13 +346,14 @@ class ClienteController extends Controller
         $pedidos   = (new Pedido())->doCliente($clienteId);
         $flash     = Session::flash('flash_ok');
         $erro      = Session::flash('flash_erro');
+        $csrf      = Session::csrfToken();
 
         $meta = [
             'title'       => 'Minha Conta — ' . APP_NAME,
             'description' => 'Gerencie seus dados e acompanhe seus pedidos.',
             'url'         => APP_URL . '/minha-conta',
         ];
-        $this->render('cliente/painel', compact('meta', 'cliente', 'endereco', 'pedidos', 'flash', 'erro'));
+        $this->render('cliente/painel', compact('meta', 'cliente', 'endereco', 'pedidos', 'flash', 'erro', 'csrf'));
     }
 
     // ── GET/POST /minha-conta/alterar-senha ─────────────────────
@@ -438,7 +466,28 @@ class ClienteController extends Controller
             return;
         }
 
+        $ip    = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
         $email = mb_strtolower(trim($_POST['email'] ?? ''));
+
+        // Rate limit por IP: 5 solicitações por hora (anti-spam)
+        if (!RateLimit::allow('client_recovery_ip', $ip, 5, 3600)) {
+            // Resposta genérica para não vazar informações
+            Session::flash('flash_ok', 'Se esse e-mail estiver cadastrado, você receberá as instruções em breve.');
+            $this->redirect(APP_URL . '/minha-conta/recuperar-senha');
+            return;
+        }
+
+        // Rate limit por e-mail: 3 solicitações por hora (anti-spam + enumeração)
+        $emailKey = hash('sha256', $email);
+        if (!RateLimit::allow('client_recovery_email', $emailKey, 3, 3600)) {
+            Session::flash('flash_ok', 'Se esse e-mail estiver cadastrado, você receberá as instruções em breve.');
+            $this->redirect(APP_URL . '/minha-conta/recuperar-senha');
+            return;
+        }
+
+        RateLimit::hit('client_recovery_ip', $ip, 3600);
+        RateLimit::hit('client_recovery_email', $emailKey, 3600);
+
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             Session::flash('flash_erro', 'Informe um e-mail válido.');
             $this->redirect(APP_URL . '/minha-conta/recuperar-senha');
@@ -551,5 +600,121 @@ class ClienteController extends Controller
   </td></tr>
 </table>
 </body></html>';
+    }
+
+    // ── POST /minha-conta/pedido/{numero}/cancelar ───────────────
+    public function cancelarPedido(string $numero): void
+    {
+        self::requerLogin();
+
+        if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
+            Session::flash('flash_erro', 'Erro de segurança. Recarregue e tente novamente.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        $clienteId   = (int)Session::get('cliente_id');
+        $pedidoModel = new Pedido();
+        $pedido      = $pedidoModel->findByNumero($numero);
+
+        if (!$pedido || (int)$pedido['cliente_id'] !== $clienteId) {
+            Session::flash('flash_erro', 'Pedido não encontrado.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        if ($pedido['status'] !== 'aguardando_pagamento') {
+            Session::flash('flash_erro', 'Este pedido não pode ser cancelado.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        $pedidoModel->atualizarStatus(
+            (int)$pedido['id'],
+            'cancelado',
+            'Pedido cancelado pelo cliente.',
+            'sistema',
+            null,
+            ''
+        );
+
+        Session::flash('flash_ok', 'Pedido ' . $numero . ' cancelado com sucesso.');
+        $this->redirect(APP_URL . '/minha-conta');
+    }
+
+    // ── POST /minha-conta/pedido/{numero}/renovar-link ───────────
+    public function renovarLinkPagamento(string $numero): void
+    {
+        self::requerLogin();
+
+        if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
+            Session::flash('flash_erro', 'Erro de segurança. Recarregue e tente novamente.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        $clienteId   = (int)Session::get('cliente_id');
+        $pedidoModel = new Pedido();
+        $pedido      = $pedidoModel->findByNumero($numero);
+
+        if (!$pedido || (int)$pedido['cliente_id'] !== $clienteId) {
+            Session::flash('flash_erro', 'Pedido não encontrado.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        $statusPermitidos = ['aguardando_pagamento', 'pagamento_expirado', 'pagamento_recusado'];
+        if (!in_array($pedido['status'], $statusPermitidos, true)) {
+            Session::flash('flash_erro', 'Não é possível gerar um novo link para este pedido.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        $itens   = $pedidoModel->getItens((int)$pedido['id']);
+        $cliente = $this->clienteModel->findById($clienteId);
+
+        $endereco = [
+            'cep'         => $pedido['entrega_cep'],
+            'logradouro'  => $pedido['entrega_logradouro'],
+            'numero'      => $pedido['entrega_numero'],
+            'complemento' => $pedido['entrega_complemento'] ?? '',
+            'bairro'      => $pedido['entrega_bairro'],
+            'cidade'      => $pedido['entrega_cidade'],
+            'estado'      => $pedido['entrega_estado'],
+        ];
+
+        try {
+            $ipResponse = (new InfinitePayProvider())->criarCheckout($pedido, $itens, $cliente, $endereco);
+        } catch (\Throwable $e) {
+            error_log('[Cliente/renovarLink] Falha ao gerar link: ' . $e->getMessage());
+            Session::flash('flash_erro', 'Não foi possível gerar um novo link de pagamento. Tente novamente em instantes.');
+            $this->redirect(APP_URL . '/minha-conta');
+            return;
+        }
+
+        $newCheckoutUrl = $ipResponse['checkout_url'];
+        $invoiceSlug    = $ipResponse['invoice_slug'] ?? null;
+
+        (new Pagamento())->renovarCheckout(
+            (int)$pedido['id'],
+            $newCheckoutUrl,
+            $invoiceSlug,
+            $ipResponse['_request_payload'] ?? null
+        );
+
+        if ($pedido['status'] !== 'aguardando_pagamento') {
+            $pedidoModel->atualizarStatus(
+                (int)$pedido['id'],
+                'aguardando_pagamento',
+                'Novo link de pagamento gerado pelo cliente.',
+                'sistema'
+            );
+        }
+
+        if ($invoiceSlug) {
+            $pedidoModel->update((int)$pedido['id'], ['invoice_slug' => $invoiceSlug]);
+        }
+
+        $this->redirect($newCheckoutUrl);
     }
 }

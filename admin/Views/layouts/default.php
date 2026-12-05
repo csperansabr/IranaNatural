@@ -20,71 +20,101 @@
             <span><?= APP_NAME ?><br><small class="adm-sidebar-sub">Painel Admin</small></span>
         </div>
 
+        <?php
+            $uri         = $_SERVER['REQUEST_URI'] ?? '';
+            $perfil      = $user['perfil']         ?? 'ADMIN';
+            $isSuperAdmin = $perfil === 'SUPER_ADMIN';
+            $totpAtivo   = $user['totp_verificado'] ?? false;
+            function _nav(string $href, string $uri): bool { return str_contains($uri, $href); }
+        ?>
         <nav class="adm-nav">
-            <a href="/admin/dashboard" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/dashboard') || ($_SERVER['REQUEST_URI'] ?? '') === '/admin/' ? 'active' : '' ?>">
+            <a href="/admin/dashboard" class="adm-nav-link <?= _nav('/admin/dashboard', $uri) || $uri === '/admin/' ? 'active' : '' ?>">
                 <span class="adm-nav-icon">📊</span> Dashboard
             </a>
 
             <div class="adm-nav-section">Site</div>
-            <a href="/admin/categorias" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/categorias') ? 'active' : '' ?>">
+            <a href="/admin/categorias" class="adm-nav-link <?= _nav('/admin/categorias', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🏷️</span> Categorias
             </a>
-            <a href="/admin/produtos" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/produtos') ? 'active' : '' ?>">
+            <a href="/admin/produtos" class="adm-nav-link <?= _nav('/admin/produtos', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🌿</span> Produtos
             </a>
-            <a href="/admin/banners" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/banners') ? 'active' : '' ?>">
+            <a href="/admin/banners" class="adm-nav-link <?= _nav('/admin/banners', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🖼️</span> Banners
             </a>
-            <a href="/admin/depoimentos" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/depoimentos') ? 'active' : '' ?>">
+            <a href="/admin/depoimentos" class="adm-nav-link <?= _nav('/admin/depoimentos', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">💬</span> Depoimentos
             </a>
 
             <div class="adm-nav-section">E-commerce</div>
-            <a href="/admin/pedidos" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/pedidos') ? 'active' : '' ?>">
+            <a href="/admin/pedidos" class="adm-nav-link <?= _nav('/admin/pedidos', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🛍️</span> Pedidos Online
             </a>
-            <a href="/admin/clientes" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/clientes') ? 'active' : '' ?>">
+            <a href="/admin/clientes" class="adm-nav-link <?= _nav('/admin/clientes', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">👥</span> Clientes
             </a>
-            <a href="/admin/webhook_logs" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/webhook_logs') ? 'active' : '' ?>">
+            <a href="/admin/webhook_logs" class="adm-nav-link <?= _nav('/admin/webhook_logs', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🪝</span> Webhook Logs
             </a>
 
             <div class="adm-nav-section">Operação</div>
-            <a href="/admin/insumos" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/insumos') ? 'active' : '' ?>">
+            <a href="/admin/insumos" class="adm-nav-link <?= _nav('/admin/insumos', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🌾</span> Insumos
             </a>
-            <a href="/admin/compras" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/compras') ? 'active' : '' ?>">
+            <a href="/admin/compras" class="adm-nav-link <?= _nav('/admin/compras', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🛒</span> Compras
             </a>
-            <a href="/admin/producao" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/producao') ? 'active' : '' ?>">
+            <a href="/admin/producao" class="adm-nav-link <?= _nav('/admin/producao', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">⚗️</span> Produção
             </a>
-            <a href="/admin/vendas" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/vendas') ? 'active' : '' ?>">
+            <a href="/admin/vendas" class="adm-nav-link <?= _nav('/admin/vendas', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">💰</span> Vendas
             </a>
-            <a href="/admin/estoque" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/estoque') ? 'active' : '' ?>">
+            <a href="/admin/estoque" class="adm-nav-link <?= _nav('/admin/estoque', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">📦</span> Estoque
             </a>
 
             <div class="adm-nav-section">Ferramentas</div>
-            <a href="/admin/importacao" class="adm-nav-link <?= (str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/importacao') && !str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/importacao/historico')) ? 'active' : '' ?>">
+            <a href="/admin/importacao" class="adm-nav-link <?= (_nav('/admin/importacao', $uri) && !_nav('/admin/importacao/historico', $uri)) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">📥</span> Importar Dados
             </a>
-            <a href="/admin/importacao/historico" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/importacao/historico') ? 'active' : '' ?>">
+            <a href="/admin/importacao/historico" class="adm-nav-link <?= _nav('/admin/importacao/historico', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">📋</span> Histórico
             </a>
-            <a href="/admin/configuracoes" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/configuracoes') ? 'active' : '' ?>">
+            <a href="/admin/configuracoes" class="adm-nav-link <?= _nav('/admin/configuracoes', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">⚙️</span> Configurações
             </a>
-            <a href="/admin/alterar-senha" class="adm-nav-link <?= str_contains($_SERVER['REQUEST_URI'] ?? '', '/admin/alterar-senha') ? 'active' : '' ?>">
+
+            <div class="adm-nav-section">Minha Conta</div>
+            <a href="/admin/2fa/status" class="adm-nav-link <?= _nav('/admin/2fa', $uri) ? 'active' : '' ?>">
+                <span class="adm-nav-icon"><?= $totpAtivo ? '🔐' : '🔓' ?></span>
+                Autenticação 2FA
+                <?php if (!$totpAtivo): ?>
+                <span style="font-size:0.65rem; background:#C53030; color:white; padding:1px 5px; border-radius:3px; margin-left:4px">OFF</span>
+                <?php endif; ?>
+            </a>
+            <a href="/admin/alterar-senha" class="adm-nav-link <?= _nav('/admin/alterar-senha', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">🔑</span> Alterar Senha
             </a>
+
+            <?php if ($isSuperAdmin): ?>
+            <div class="adm-nav-section">Segurança</div>
+            <a href="/admin/administradores" class="adm-nav-link <?= _nav('/admin/administradores', $uri) ? 'active' : '' ?>">
+                <span class="adm-nav-icon">👮</span> Administradores
+            </a>
+            <a href="/admin/convites" class="adm-nav-link <?= _nav('/admin/convites', $uri) ? 'active' : '' ?>">
+                <span class="adm-nav-icon">✉️</span> Convites
+            </a>
+            <a href="/admin/administradores/auditoria" class="adm-nav-link <?= _nav('/admin/administradores/auditoria', $uri) ? 'active' : '' ?>">
+                <span class="adm-nav-icon">📝</span> Log de Auditoria
+            </a>
+            <?php endif; ?>
         </nav>
 
         <div class="adm-sidebar-footer">
             <div class="adm-user-info">
                 <strong><?= htmlspecialchars($user['nome'] ?? 'Admin', ENT_QUOTES, 'UTF-8') ?></strong>
+                <span style="font-size:0.7rem; opacity:0.7"><?= htmlspecialchars($perfil, ENT_QUOTES, 'UTF-8') ?></span>
                 <?= htmlspecialchars($user['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>
             </div>
             <a href="/admin/logout" class="adm-logout">⬅ Sair</a>
@@ -111,7 +141,7 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
 <script src="<?= APP_URL ?>/assets/js/masks.js"></script>
 <script>
 // Sidebar mobile toggle

@@ -90,14 +90,17 @@
                 <div class="pedidos-lista">
                     <?php foreach ($pedidos as $p): ?>
                     <?php
-                        $isPago      = in_array($p['status'], ['pago','separando','enviado','entregue'], true);
-                        $temRecibo   = $isPago && !empty($p['receipt_url']);
-                        $metodoPago  = !empty($p['metodo_pagamento']) ? $p['metodo_pagamento'] : $p['forma_pagamento'];
+                        $isPago         = in_array($p['status'], ['pago','separando','enviado','entregue'], true);
+                        $temRecibo      = $isPago && !empty($p['receipt_url']);
+                        $aguardando     = $p['status'] === 'aguardando_pagamento';
+                        $podeRenovar    = in_array($p['status'], ['aguardando_pagamento','pagamento_expirado','pagamento_recusado'], true);
+                        $metodoPago     = !empty($p['metodo_pagamento']) ? $p['metodo_pagamento'] : $p['forma_pagamento'];
+                        $numeroEsc      = Helper::e($p['numero']);
                     ?>
                     <div class="pedido-card">
                         <div class="pedido-card__header">
                             <div>
-                                <span class="pedido-numero"><?= Helper::e($p['numero']) ?></span>
+                                <span class="pedido-numero"><?= $numeroEsc ?></span>
                                 <span class="pedido-data"><?= Helper::datetime($p['criado_em']) ?></span>
                             </div>
                             <span class="pedido-status <?= Pedido::statusClass($p['status']) ?>">
@@ -110,8 +113,9 @@
                                 <span class="pedido-total"><?= Helper::money((float)$p['total']) ?></span>
                                 <span><?= Pedido::pagamentoLabel($metodoPago) ?></span>
                             </div>
+
                             <?php if ($temRecibo): ?>
-                            <div class="pedido-recibo">
+                            <div class="pedido-acoes">
                                 <a href="<?= Helper::e($p['receipt_url']) ?>"
                                    target="_blank" rel="noopener noreferrer"
                                    class="btn-recibo">
@@ -120,6 +124,38 @@
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="12" height="12" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                                 </a>
                             </div>
+                            <?php endif; ?>
+
+                            <?php if ($podeRenovar): ?>
+                            <form method="post"
+                                  action="<?= APP_URL ?>/minha-conta/pedido/<?= $numeroEsc ?>/renovar-link"
+                                  class="pedido-acoes">
+                                <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+
+                                <?php if ($aguardando && !empty($p['checkout_url'])): ?>
+                                <a href="<?= Helper::e($p['checkout_url']) ?>"
+                                   target="_blank" rel="noopener noreferrer"
+                                   class="btn-recibo btn-pagar">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="15" height="15" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                                    Pagar agora
+                                </a>
+                                <?php endif; ?>
+
+                                <button type="submit" class="btn-recibo">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="15" height="15" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+                                    <?= $aguardando ? 'Gerar novo link' : 'Gerar novo link de pagamento' ?>
+                                </button>
+
+                                <?php if ($aguardando): ?>
+                                <button type="submit"
+                                        formaction="<?= APP_URL ?>/minha-conta/pedido/<?= $numeroEsc ?>/cancelar"
+                                        class="btn-recibo btn-cancelar"
+                                        onclick="return confirm('Confirma o cancelamento do pedido <?= $numeroEsc ?>?\nEsta ação não pode ser desfeita.')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                    Cancelar pedido
+                                </button>
+                                <?php endif; ?>
+                            </form>
                             <?php endif; ?>
                         </div>
                     </div>

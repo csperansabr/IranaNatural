@@ -96,12 +96,14 @@
                                    value="<?= $v('cep', 'endereco') ?>"
                                    placeholder="00000-000" maxlength="9"
                                    data-mask="cep" required>
+                            <span class="cep-status" data-cep-status></span>
                         </div>
                         <div class="form-group form-group--lg">
                             <label for="logradouro" class="form-label">Rua / Avenida <span class="required">*</span></label>
                             <input type="text" id="logradouro" name="logradouro" class="form-input"
                                    value="<?= $v('logradouro', 'endereco') ?>"
-                                   placeholder="Nome da rua" autocomplete="street-address" required>
+                                   placeholder="Preenchido automaticamente pelo CEP"
+                                   autocomplete="street-address" readonly required>
                         </div>
                     </div>
 
@@ -122,7 +124,7 @@
                             <label for="bairro" class="form-label">Bairro <span class="required">*</span></label>
                             <input type="text" id="bairro" name="bairro" class="form-input"
                                    value="<?= $v('bairro', 'endereco') ?>"
-                                   placeholder="Seu bairro" required>
+                                   placeholder="Preenchido automaticamente pelo CEP" readonly required>
                         </div>
                     </div>
 
@@ -131,7 +133,8 @@
                             <label for="cidade" class="form-label">Cidade <span class="required">*</span></label>
                             <input type="text" id="cidade" name="cidade" class="form-input"
                                    value="<?= $v('cidade', 'endereco') ?>"
-                                   placeholder="Sua cidade" autocomplete="address-level2" required>
+                                   placeholder="Preenchida automaticamente pelo CEP"
+                                   autocomplete="address-level2" readonly required>
                         </div>
                         <div class="form-group form-group--sm">
                             <label for="estado" class="form-label">Estado <span class="required">*</span></label>

@@ -130,6 +130,11 @@ desktop.ini
 
 .claude/
 .cursor/
+skills/
+scripts/
+.env.ftp
+.env.ftp.*
+!.env.ftp.example
 
 #################################################
 # RUNTIME

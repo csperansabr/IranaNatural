@@ -17,7 +17,7 @@ INSERT INTO configuracoes (chave, valor, descricao) VALUES
 ('site_nome',        'Iraná Natural',                                'Nome do site'),
 ('site_slogan',      'Natureza em cada detalhe',                    'Slogan do site'),
 ('whatsapp',         '5551992296036',                               'Número WhatsApp'),
-('email_contato',    'contato@irananatural.com.br',                 'E-mail de contato'),
+('email_contato',    'zelicabral@gmail.com',                        'E-mail de contato'),
 ('instagram',        'https://instagram.com/irananatural',          'Link Instagram'),
 ('horario',          'Seg–Sex: 9h–18h | Sáb: 9h–13h',              'Horário de atendimento'),
 ('sobre_resumo',     'A Iraná Natural nasceu do amor pelas ervas, pela terra e pela espiritualidade consciente. Cada produto é elaborado com cuidado artesanal, respeitando os ciclos da natureza e honrando a sabedoria ancestral das plantas.', 'Texto resumo da página sobre'),

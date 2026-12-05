@@ -259,6 +259,20 @@
                 </div>
                 <?php endif; ?>
 
+                <?php if ($pedido['status'] === 'aguardando_pagamento' && !empty($pagamento['checkout_url'])): ?>
+                <div style="padding-top:12px; border-top:1px solid #e8e0d8; margin-top:8px;">
+                    <button type="button" id="btn-reenviar-link"
+                        data-pedido="<?= $pedido['id'] ?>"
+                        data-csrf="<?= \App\Core\Session::csrfToken() ?>"
+                        class="adm-btn adm-btn-sm adm-btn-primary adm-btn-block"
+                        style="display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
+                        Reenviar link de pagamento
+                    </button>
+                    <div id="reenviar-feedback" style="margin-top:8px; font-size:12px; line-height:1.4; display:none;"></div>
+                </div>
+                <?php endif; ?>
+
                 <?php $statusTerminais = ['pago','separando','enviado','entregue','cancelado']; ?>
                 <div style="padding-top:12px; border-top:1px solid #e8e0d8; margin-top:8px;">
                     <button type="button" id="btn-consultar-pagamento"
@@ -357,6 +371,45 @@
 
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 <script>
+document.getElementById('btn-reenviar-link')?.addEventListener('click', async function () {
+    const btn      = this;
+    const feedback = document.getElementById('reenviar-feedback');
+    const pedidoId = btn.dataset.pedido;
+    const csrf     = btn.dataset.csrf;
+
+    btn.disabled   = true;
+    btn.innerHTML  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Enviando…';
+    feedback.style.display = 'none';
+    feedback.textContent   = '';
+
+    try {
+        const fd = new FormData();
+        fd.append('_csrf', csrf);
+
+        const res  = await fetch('/admin/pedidos/' + pedidoId + '/reenviar-link', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        feedback.style.display = 'block';
+        if (data.ok) {
+            feedback.style.color = '#2C5F2E';
+            feedback.textContent = '✓ ' + data.msg;
+            btn.disabled  = false;
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg> Reenviar link de pagamento';
+        } else {
+            feedback.style.color = '#c0392b';
+            feedback.textContent = '✗ ' + (data.msg || 'Erro ao enviar.');
+            btn.disabled  = false;
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg> Reenviar link de pagamento';
+        }
+    } catch (e) {
+        feedback.style.display = 'block';
+        feedback.style.color   = '#c0392b';
+        feedback.textContent   = '✗ Erro de comunicação. Tente novamente.';
+        btn.disabled  = false;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg> Reenviar link de pagamento';
+    }
+});
+
 document.getElementById('btn-consultar-pagamento')?.addEventListener('click', async function () {
     const btn      = this;
     const feedback = document.getElementById('consultar-feedback');

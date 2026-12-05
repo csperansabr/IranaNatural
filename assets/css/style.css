@@ -1575,6 +1575,29 @@ section { padding: 5rem 0; }
 .form-input::placeholder { color: var(--texto-claro); }
 .form-textarea { resize: vertical; min-height: 90px; }
 .form-hint { font-size: 0.8rem; color: var(--texto-claro); margin-top: 0.25rem; }
+.form-input[readonly] {
+    background: var(--bege-claro);
+    color: var(--texto-medio);
+    cursor: default;
+}
+.form-input[readonly]:focus {
+    border-color: var(--bege-escuro);
+    box-shadow: none;
+}
+select.form-input.select-readonly {
+    pointer-events: none;
+    background: var(--bege-claro);
+    color: var(--texto-medio);
+    cursor: default;
+}
+.cep-status {
+    display: block;
+    font-size: 0.78rem;
+    min-height: 1.1em;
+}
+.cep-status--info  { color: var(--texto-claro); }
+.cep-status--aviso { color: #9a6200; }
+.cep-status--erro  { color: #c0392b; }
 .form-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .form-fieldset {
     border: 1px solid var(--bege-escuro);
@@ -2203,6 +2226,30 @@ section { padding: 5rem 0; }
     background: var(--verde-floresta);
     color: var(--branco);
 }
+.btn-pagar {
+    background: var(--verde-floresta);
+    color: var(--branco);
+    border-color: var(--verde-floresta);
+}
+.btn-pagar:hover { background: var(--verde-oliva); border-color: var(--verde-oliva); color: var(--branco); }
+.btn-cancelar {
+    border-color: transparent;
+    color: #b03a2e;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+}
+.btn-cancelar:hover { background: transparent; color: #7b241c; border-color: transparent; text-decoration: underline; }
+.pedido-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-top: 0.875rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--bege-escuro);
+    align-items: center;
+    justify-content: flex-end;
+}
+.pedido-acoes button { cursor: pointer; }
 
 /* Status badges */
 .pedido-status {
@@ -2288,6 +2335,7 @@ section { padding: 5rem 0; }
     .checkout-steps { gap: 0.5rem; }
     .obrigado-card { padding: 2rem 1.25rem; }
     .pedido-info { flex-wrap: wrap; gap: 0.75rem; }
+    .pedido-acoes { justify-content: flex-start; }
 }
 
 /* ─── Pagamento: PIX / Cartão ─────────────────────────────────────── */

@@ -215,6 +215,7 @@ class Pedido extends Model
             "SELECT p.*,
                     (SELECT COUNT(*) FROM pedido_itens WHERE pedido_id = p.id) AS qtd_itens,
                     pg.receipt_url,
+                    pg.checkout_url,
                     pg.pago_em,
                     pg.transaction_nsu,
                     pg.metodo AS metodo_pagamento

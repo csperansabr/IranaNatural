@@ -110,20 +110,78 @@ class Helper
     public static function uploadFile(array $file, string $subdir, array $allowed = ['jpg','jpeg','png','webp']): ?string
     {
         if ($file['error'] !== UPLOAD_ERR_OK) return null;
+
+        // Extension whitelist (last extension only — prevents shell.php.jpg tricks)
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, $allowed)) return null;
+        if (!in_array($ext, $allowed, true)) return null;
+
+        // Size guard
         if ($file['size'] > 5 * 1024 * 1024) return null;
+
+        // Real MIME type via magic bytes — prevents content-type spoofing
+        $mime = self::detectMimeType($file['tmp_name']);
+        if (!self::isMimePermitted($mime, $allowed)) return null;
 
         $dir = UPLOAD_DIR . $subdir;
         if (!is_dir($dir)) mkdir($dir, 0755, true);
 
-        $filename = uniqid() . '_' . time() . '.' . $ext;
+        // Cryptographically random filename — prevents enumeration and conflicts
+        $filename = bin2hex(random_bytes(12)) . '_' . time() . '.' . $ext;
         $dest     = $dir . '/' . $filename;
 
         if (move_uploaded_file($file['tmp_name'], $dest)) {
             return $subdir . '/' . $filename;
         }
         return null;
+    }
+
+    private static function detectMimeType(string $tmpPath): string
+    {
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime  = finfo_file($finfo, $tmpPath);
+            finfo_close($finfo);
+            return is_string($mime) ? $mime : 'application/octet-stream';
+        }
+        if (function_exists('mime_content_type')) {
+            $mime = mime_content_type($tmpPath);
+            return is_string($mime) ? $mime : 'application/octet-stream';
+        }
+        return 'application/octet-stream';
+    }
+
+    private static function isMimePermitted(string $mime, array $extAllowed): bool
+    {
+        // Map extension → accepted MIME types (per RFC and common implementations)
+        static $mimeMap = [
+            'jpg'  => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png'  => ['image/png'],
+            'webp' => ['image/webp'],
+            'gif'  => ['image/gif'],
+            // XLSX is a ZIP-based format; finfo may return application/zip
+            'xlsx' => [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/zip',
+                'application/x-zip-compressed',
+            ],
+            // CSV MIME varies widely across OS and browsers
+            'csv'  => [
+                'text/csv',
+                'text/plain',
+                'application/csv',
+                'text/comma-separated-values',
+                'application/octet-stream', // some browsers send this for CSV
+            ],
+        ];
+
+        foreach ($extAllowed as $ext) {
+            $accepted = $mimeMap[$ext] ?? [];
+            if (in_array($mime, $accepted, true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function excerpt(string $text, int $length = 120): string

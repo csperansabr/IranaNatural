@@ -27,10 +27,12 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
+use App\Core\SecurityHeaders;
 use App\Core\Session;
 use App\Core\Router;
 
 Session::start();
+SecurityHeaders::send();
 
 $router = new Router();
 
@@ -62,8 +64,10 @@ $router->get('minha-conta/nova-senha/{token}', 'ClienteController', 'novaSenha')
 $router->post('minha-conta/nova-senha/{token}','ClienteController', 'novaSenha');
 $router->get('minha-conta/editar',             'ClienteController', 'editarPerfil');
 $router->post('minha-conta/editar',            'ClienteController', 'editarPerfil');
-$router->get('minha-conta/alterar-senha',      'ClienteController', 'alterarSenha');
-$router->post('minha-conta/alterar-senha',     'ClienteController', 'alterarSenha');
+$router->get('minha-conta/alterar-senha',                        'ClienteController', 'alterarSenha');
+$router->post('minha-conta/alterar-senha',                       'ClienteController', 'alterarSenha');
+$router->post('minha-conta/pedido/{numero}/cancelar',            'ClienteController', 'cancelarPedido');
+$router->post('minha-conta/pedido/{numero}/renovar-link',        'ClienteController', 'renovarLinkPagamento');
 
 // ── Carrinho ────────────────────────────────────────────────────
 $router->get('carrinho',              'CarrinhoController', 'index');

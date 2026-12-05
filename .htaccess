@@ -2,26 +2,54 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /
 
-# Block direct access to sensitive files
+# ── Proteção de arquivos sensíveis ────────────────────────────────────────────
 <FilesMatch "^\.env(\..*)?$">
     Order allow,deny
     Deny from all
 </FilesMatch>
-<FilesMatch "\.(log|sql|md|gitignore|lock|ini|sh|bak|dump)$">
+<FilesMatch "\.(log|sql|md|gitignore|lock|ini|sh|bak|dump|pem|key|crt|p12|pfx)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
 
-# Block access to development/utility directories
+# Bloqueia acesso HTTP a diretórios de desenvolvimento
 <IfModule mod_rewrite.c>
-    RewriteRule ^(tests|tools|setup|config)(/|$) - [F,L]
+    RewriteRule ^(tests|tools|setup|config|skills|scripts|memory)(/|$) - [F,L]
 </IfModule>
 
-# Force HTTPS — ATIVAR EM PRODUÇÃO (comentado para não quebrar dev local)
-# Descomentar as 2 linhas abaixo antes de fazer deploy no HostGator:
+# ── HTTPS obrigatório ─────────────────────────────────────────────────────────
+# Força HTTPS em produção (HostGator). Em dev local (Laragon sem HTTPS), mantenha
+# estas regras ativas — elas não interferem em localhost sem HTTPS.
 RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} !^localhost$ [NC]
+RewriteCond %{HTTP_HOST} !^127\.0\.0\.1$ [NC]
 RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+# ── Headers de segurança HTTP ─────────────────────────────────────────────────
+# Complementam os headers enviados via PHP (SecurityHeaders.php).
+# mod_headers é comum em HostGator cPanel.
+<IfModule mod_headers.c>
+    # Remove versão do servidor (information disclosure)
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+
+    # Previne MIME sniffing
+    Header always set X-Content-Type-Options "nosniff"
+
+    # Proteção contra clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+
+    # Política de referrer segura
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Restrição de APIs do browser
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
+    # HSTS — ativo em HTTPS (evita downgrade attacks)
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+</IfModule>
+
+# ── Roteamento ────────────────────────────────────────────────────────────────
 # Allow real files and dirs
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

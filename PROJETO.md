@@ -1,7 +1,7 @@
 # Iraná Natural — Documentação Técnica do Projeto
 
-> **Última atualização:** 2026-05-15
-> **Versão do sistema:** 6.8
+> **Última atualização:** 2026-06-10
+> **Versão do sistema:** 8.0 — Onboarding Seguro via Convite (2FA obrigatório)
 > **Status:** Desenvolvimento ativo — pré-deploy de produção
 
 ---
@@ -150,9 +150,69 @@ IranaNatural/
 │   └── test_log_direto.php
 ├── tools/
 │   └── gerar-webhook-secret.php  # Gerador CLI de webhook secret seguro
+├── scripts/                      # Scripts de deploy FTP (gitignored, nunca vão ao servidor)
+│   ├── ftp-sync.ps1              # Sincroniza local→servidor (suporta -DryRun, -Delete)
+│   ├── ftp-list.ps1              # Lista diretório remoto
+│   └── ftp-delete.ps1            # Deleta arquivo remoto (com guard para uploads/)
+├── skills/                       # Skills do Claude Code (gitignored, nunca vão ao servidor)
+│   └── FTP_DEPLOY.md             # Documentação do deploy FTP
+├── .env.ftp                      # Credenciais FTP reais (gitignored — nunca commitar)
+├── .env.ftp.example              # Template de credenciais FTP
 └── uploads/
     └── temp/.htaccess            # Deny from all para temp
 ```
+
+---
+
+## 5.1 Deploy e Sincronização FTP
+
+Sincronização local → servidor HostGator via WinSCP CLI. Scripts em `scripts/` (gitignored).
+
+### Configuração inicial
+
+Copiar `.env.ftp.example` para `.env.ftp` e preencher `FTP_USER` e `FTP_PASS`:
+
+```
+FTP_HOST=69.6.248.181
+FTP_USER=<usuario_ftp>
+FTP_PASS=<senha_ftp>
+FTP_LOCAL_ROOT=C:\Projetos\WebSite\IranaNatural
+FTP_REMOTE_ROOT=/irananatural.com.br/
+WINSCP_EXE=C:\Users\cleiton.speransa\AppData\Local\Programs\WinSCP\WinSCP.com
+```
+
+### Comandos
+
+```powershell
+# Simular sem alterar nada (sempre rodar antes do primeiro deploy)
+.\scripts\ftp-sync.ps1 -DryRun
+
+# Enviar apenas arquivos novos/modificados
+.\scripts\ftp-sync.ps1
+
+# Enviar + remover arquivos remotos órfãos (uploads/ sempre protegida)
+.\scripts\ftp-sync.ps1 -Delete
+
+# Listar diretório remoto
+.\scripts\ftp-list.ps1 /irananatural.com.br/uploads/
+
+# Deletar arquivo remoto com confirmação (bloqueado para uploads/)
+.\scripts\ftp-delete.ps1 -RemotePath "/irananatural.com.br/arquivo.php"
+```
+
+### O que é excluído do deploy
+
+| Excluído | Motivo |
+|---|---|
+| `.git/`, `.env*`, `*.log`, `logs/` | Controle de versão e credenciais |
+| `skills/`, `scripts/`, `PROJETO.md`, `memory/`, `.claude/` | Artefatos de desenvolvimento |
+| `sql/`, `setup/`, `tools/` | Scripts de uso único / dev |
+| `config/*_local.php`, `config/*_dev.php`, `config/debug.php` | Configs de ambiente local |
+| `.vscode/`, `.idea/`, `Thumbs.db`, `.DS_Store`, `*.map` | IDE e OS |
+
+### Pasta protegida no servidor — NUNCA deletar
+
+`uploads/` — imagens de produto enviadas pelo admin, existem **apenas no servidor** (não estão no repositório). O modo `-Delete` sempre exclui `uploads/` da exclusão; o script `ftp-delete.ps1` bloqueia por código qualquer tentativa de deletar dentro dessa pasta.
 
 ---
 
@@ -396,32 +456,120 @@ INFINITEPAY_WEBHOOK_SECRET=<256bits-hex>  # Gere com: php tools/gerar-webhook-se
 
 ## 11. Estratégia de Segurança
 
-### Implementado
+### Implementado (v6.9 — Security Hardening Sprint)
 - [x] `.env` fora do git; credenciais carregadas por `config/env.php`
-- [x] Senhas com bcrypt (PHP `password_hash`)
-- [x] CSRF em todos os formulários POST (admin + contato + perfil)
+- [x] Senhas com bcrypt (`password_hash(PASSWORD_BCRYPT)`)
+- [x] CSRF em todos os formulários POST (admin + cliente + contato + checkout)
 - [x] Prepared statements em todas as queries SQL (PDO, emulate_prepares=false)
-- [x] `htmlspecialchars()` em todas as saídas de dados do usuário
+- [x] `htmlspecialchars()` / `Helper::e()` em todas as saídas de dados do usuário
 - [x] `Options -Indexes` no `.htaccess` (bloqueia listagem de diretórios)
-- [x] Bloqueio de `.env`, `.log`, `.sql`, `.md` via `.htaccess`
-- [x] `setup/` bloqueado por `.htaccess` (Deny from all)
-- [x] `uploads/temp/` bloqueado por `.htaccess`
-- [x] `robots.txt` bloqueia `/admin/`, `/config/`, `/app/`
-- [x] Webhook secret com `hash_equals()` (prevenção de timing attack)
-- [x] Rate limiting de webhook por IP
+- [x] Bloqueio de `.env`, `.log`, `.sql`, `.md`, `.pem`, `.key` via `.htaccess`
+- [x] `setup/`, `config/`, `tests/`, `tools/`, `skills/`, `scripts/` bloqueados via `.htaccess`
+- [x] `uploads/temp/` bloqueado por `.htaccess` (Deny from all)
+- [x] **`uploads/.htaccess`** — bloqueia execução PHP/scripts em todo o diretório de uploads *(v6.9)*
+- [x] Webhook secret com `hash_equals()` (timing-safe) + WebhookGuard (5 camadas)
+- [x] Rate limiting de webhook por IP (20 falhas/60s)
+- [x] **Rate limiting genérico** — `RateLimit.php` aplicado a: login admin, login cliente, recovery admin, recovery cliente, formulário de contato *(v6.9)*
 - [x] `session_regenerate_id()` após login e após alteração de senha
-- [x] Expiração de sessão por inatividade (30 min) e absoluta (8 h) — application-level
+- [x] Expiração de sessão cliente por inatividade (30 min) e absoluta (8 h)
+- [x] **Expiração de sessão admin** por inatividade (2 h) e absoluta (8 h) *(v6.9)*
+- [x] **`session.use_strict_mode=1`** — previne session fixation *(v6.9)*
+- [x] **`session.cookie_secure`** auto-detecta HTTPS (true em produção, false em dev) *(v6.9)*
+- [x] **Headers HTTP de segurança** via `SecurityHeaders.php` + `.htaccess`: CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy *(v6.9)*
+- [x] **Validação real de MIME type** em uploads via `finfo_file()` — magic bytes, não header do cliente *(v6.9)*
+- [x] **Filenames de upload** com `bin2hex(random_bytes(12))` — 96 bits de entropia *(v6.9)*
+- [x] `X-Powered-By` removido — sem disclosure de versão PHP *(v6.9)*
 - [x] Logs de login, logout e expiração automática (sem PII)
 - [x] Erros de banco não expostos ao usuário (logados em error_log)
+- [x] Recuperação de senha: resposta genérica (não revela se e-mail existe)
+- [x] Auditoria de histórico Git: `.env` nunca commitado *(v6.9)*
+- [x] HTTPS obrigatório via `.htaccess` (com exclusão de localhost) *(v6.9)*
 
 ### Pendente / Recomendado
-- [ ] Habilitar HTTPS redirect no `.htaccess` antes do deploy
-- [ ] Headers de segurança HTTP (CSP, HSTS, X-Frame-Options, X-Content-Type)
-- [ ] Configurar `session.cookie_secure=1` no php.ini/cPanel (requer HTTPS ativo)
-- [ ] Rotacionar webhook secret após qualquer commit em repositório remoto
-- [ ] Implementar Content Security Policy para bloquear XSS
-- [ ] Substituir Google Fonts por hospedagem local (elimina dependência CDN externa e melhora privacidade)
-- [ ] Expiração de sessão do admin (atualmente sem timeout automático)
+- [ ] **ACAO IMEDIATA:** Verificar se senhas antigas (`b64d3e6`, `04c9d4f`) ainda estão ativas no HostGator — se sim, rotacionar
+- [ ] **Reescrever histórico Git** para remover senhas antigas dos commits deletados — ver `skills/GIT_SECRETS_PREVENTION.md`
+- [ ] Substituir Google Fonts por hospedagem local (LGPD + performance)
+- [ ] Eliminar `unsafe-inline` no CSP: migrar scripts inline para arquivos externos + nonces
+- [ ] Implementar CAPTCHA no formulário de contato (complemento ao rate limiting)
+- [ ] Criptografar CPF no banco de dados (LGPD — dado sensível)
+- [ ] Configurar log rotation para `logs/` no servidor
+- [ ] Adicionar hook `pre-commit` para detectar credenciais hardcoded
+
+---
+
+## 11.1 Sprint de Hardening de Segurança — v6.9 (2026-06-09)
+
+**Objetivo:** Elevar a postura de segurança do projeto ao nível OWASP ASVS antes do deploy em produção.
+
+### Diagnóstico inicial (pré-sprint)
+
+| Área | Status antes | Vulnerabilidade |
+|---|---|---|
+| Rate Limiting | Apenas webhook | Brute force em login/recovery sem proteção |
+| Security Headers | Ausentes | Clickjacking, MIME sniffing, XSS |
+| cookie_secure | false (hardcoded) | Session cookie transmitido em HTTP |
+| Admin session timeout | Ausente | Sessão admin sem expiração automática |
+| Upload MIME validation | Apenas extensão | Content-type spoofing (ext vs magic bytes) |
+| Upload filename | uniqid() + time() | Previsível / enumerável |
+| PHP execution in uploads | Não bloqueado | Webshell upload em caso de bypass |
+| HTTPS redirect | Sem exclusão dev | Problemático em localhost |
+| Git history | Senhas expostas | Commits deletados ainda acessíveis |
+
+### Alterações implementadas
+
+| # | Arquivo | Alteração | Risco mitigado |
+|---|---|---|---|
+| 1 | `app/Core/RateLimit.php` | **Novo** — rate limiter sliding window file-based | Brute force, credential stuffing |
+| 2 | `app/Core/SecurityHeaders.php` | **Novo** — headers HTTP: CSP, HSTS, X-Frame, X-Content-Type, Referrer, Permissions | XSS, clickjacking, MIME sniffing, HSTS downgrade |
+| 3 | `app/Core/Session.php` | Adiciona `use_strict_mode`, `cookie_secure` auto-HTTPS, admin session timeout | Session fixation, cookie hijacking, sessão admin sem expiração |
+| 4 | `config/app.php` | Constantes `SESSION_ADMIN_INATIVIDADE` e `SESSION_ADMIN_ABSOLUTA` | Admin sem timeout |
+| 5 | `app/Core/Helper.php` | MIME type validation via `finfo_file()` + `bin2hex(random_bytes(12))` filename | Upload type spoofing, filename enumeration |
+| 6 | `admin/Controllers/AuthController.php` | Rate limiting: 5 falhas/15min por IP, 10 falhas/h por email; inicializa admin session | Brute force admin |
+| 7 | `app/Controllers/ClienteController.php` | Rate limiting: 15/15min por IP, 10/15min por email no login; 5/h por IP e 3/h por email no recovery | Brute force cliente, credential stuffing |
+| 8 | `app/Controllers/ContatoController.php` | Rate limiting: 5 envios/h por IP | Spam via formulário |
+| 9 | `index.php` | Chama `SecurityHeaders::send()` após `Session::start()` | Todos os riscos cobertos pelos headers |
+| 10 | `admin/index.php` | Chama `SecurityHeaders::sendAdmin()` após `Session::start()` | Idem, CSP mais restrito no admin |
+| 11 | `uploads/.htaccess` | **Novo** — bloqueia PHP/scripts, desativa engine PHP, força download de tipos perigosos | Webshell via upload |
+| 12 | `.htaccess` | HTTPS redirect com exclusão localhost; headers Apache via mod_headers; bloqueia diretórios adicionais | MITM, headers em redundância |
+
+### Achados críticos — ação necessária no histórico Git
+
+Dois commits deletados ainda contêm senhas no histórico Git:
+
+| Commit | Arquivo | Senha exposta | Banco |
+|---|---|---|---|
+| `b64d3e6` | `config/database.php` | `***REDACTED_DB_PASS_PROD***` | HostGator `***REDACTED_DB_PROD***` |
+| `04c9d4f` | `config/database_local.php` | `***REDACTED_DB_PASS_DEV***` | Dev local `irananatural` |
+
+**Ação obrigatória pré-produção:**
+1. Verificar se `***REDACTED_DB_PASS_PROD***` ainda é a senha atual no HostGator
+2. Se sim: rotacionar em cPanel → MySQL Databases
+3. Reescrever histórico com `git-filter-repo` (ver `skills/GIT_SECRETS_PREVENTION.md`)
+
+### Skills criadas
+
+- `skills/CSRF_PROTECTION.md` — padrão CSRF do projeto, checklist de cobertura
+- `skills/RATE_LIMITING_SECURITY.md` — arquitetura, configurações por endpoint, testes
+- `skills/SESSION_SECURITY.md` — cookie config, timeouts, fluxo de autenticação
+- `skills/SECURE_UPLOADS.md` — camadas de validação, MIME map, proteção de diretório
+- `skills/GIT_SECRETS_PREVENTION.md` — achados, plano de remediação, checklist pré-commit
+- `skills/SECURITY_HEADERS.md` — headers implementados, CSP, TODO nonces
+
+### Estratégia de rollback
+
+Caso alguma proteção quebre funcionalidade em produção:
+
+1. **Rate limiting:** remover `RateLimit::allow()` + `RateLimit::hit()` do controller afetado (não remove a classe)
+2. **Security Headers:** comentar `SecurityHeaders::send()` em `index.php` / `admin/index.php`
+3. **Admin session timeout:** remover `Session::iniciarSessaoAdmin()` do AuthController login; admin legará comportamento sem timeout
+4. **cookie_secure:** nenhum rollback necessário — auto-detecta HTTP em dev automaticamente
+5. **MIME validation:** reverter `Helper::uploadFile()` para versão anterior (extensão only)
+
+### Compatibilidade
+
+- Todos os arquivos alterados são retrocompatíveis com sessões existentes (timestamps de admin/cliente ausentes são inicializados na primeira request)
+- Filenames de uploads existentes no servidor NÃO são afetados (mudança apenas para novos uploads)
+- Rate limit counters começam do zero (não há estado anterior a migrar)
 
 ---
 
@@ -654,6 +802,8 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 
 ## 20. Checklist Pré-Deploy (Produção)
 
+- [ ] Criar `.env.ftp` a partir de `.env.ftp.example` com credenciais FTP do HostGator
+- [ ] Simular deploy e revisar lista: `.\scripts\ftp-sync.ps1 -DryRun`
 - [ ] Criar `.env` no servidor com credenciais de produção (HostGator)
 - [ ] Rodar migrations pendentes em ordem: `migration_v6_1_email.sql`, `v6_2_historico.sql`, `v6_3_separando.sql`, `v6_4_senha_cliente.sql`, `v6_7_handle_pagamento.sql`
 - [ ] Cadastrar tokens Melhor Envio de produção em `/admin/configuracoes`
@@ -667,6 +817,8 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 - [ ] Verificar permissões de pastas: `uploads/` precisa de escrita
 - [ ] Bloquear `tests/` por `.htaccess` em produção
 - [ ] Remover ou bloquear acesso a `tools/` em produção
+- [ ] Sincronizar arquivos para produção: `.\scripts\ftp-sync.ps1`
+- [ ] Confirmar que `uploads/` remota está intacta após o deploy
 - [ ] Testar fluxo completo de compra em produção com valor mínimo
 - [ ] Confirmar que webhook responde 200 OK com body `{"ok":true}`
 - [ ] Verificar logs de erro no cPanel após primeira compra
@@ -714,12 +866,321 @@ git push origin --force --all
 | Arquivo | Motivo |
 |---|---|
 | `.env` | Credenciais reais do banco e InfinitePay |
+| `.env.ftp` | Credenciais FTP do servidor HostGator |
 | `config/database_local.php` | Senha hardcoded do banco local |
 | `logs/*.log` | Logs de transações (PII: nome, e-mail, endereço, CPF) |
 | `sql/SiteIrana_*.sql` | Dumps com IP de produção e nome do banco |
 | `uploads/` | Imagens de produtos (arquivos grandes, não são código) |
+| `scripts/` | Scripts de deploy (contêm referências ao `.env.ftp`) |
+| `skills/` | Skills do Claude Code (artefatos de desenvolvimento) |
 
 ---
 
-*Documento atualizado em 2026-05-11 — reflete versão 6.7 (consulta manual de pagamento InfinitePay no admin).*
+*Documento atualizado em 2026-06-09 — reflete versão 6.8 + infraestrutura de deploy FTP (scripts WinSCP, skill FTP_DEPLOY.md).*
 *Próxima revisão recomendada: antes de cada deploy em produção.*
+
+---
+
+## 24. Sprint v7.0 — Multi-Admin + 2FA TOTP + RBAC + Auditoria (2026-06-09)
+
+### Objetivo
+
+Refatorar completamente a área administrativa do `irananatural.com.br` para suportar múltiplos administradores com perfis RBAC, autenticação de dois fatores (TOTP/2FA), códigos de recuperação, controle de bloqueio por brute-force e auditoria completa de ações. Conformidade com OWASP ASVS, OWASP Top 10, CWE e princípios de Defense in Depth.
+
+### Decisões Arquiteturais
+
+| Decisão | Justificativa |
+|---------|---------------|
+| Nova tabela `administradores` (não ALTER `usuarios`) | Migração sem downtime; rollback simples; `usuarios` intacta |
+| AES-256-GCM para segredo TOTP | AEAD: confidencialidade + autenticidade; nonce único por operação |
+| bcrypt individual para recovery codes | Uso único + tempo de verificação anti-brute-force |
+| Estado `_admin_2fa_pending` na sessão | Stateless entre login e verificação 2FA, sem tabela temporária |
+| TOTP puro PHP sem libs externas | Zero dependências; funciona em hospedagem compartilhada |
+| QR Code via JS (cdn.jsdelivr.net) | Sem extensão GD requerida; CDN já permitido no CSP para chart.js |
+| RBAC simples (2 perfis) | Adequado para operação atual; arquitetura suporta expansão |
+| Auditoria em tabela SQL | Consultável, indexável, persistente sem log files |
+| `session_regenerate_id(true)` no login | Previne session fixation (OWASP A07) |
+
+### Banco de Dados — Novas Tabelas
+
+| Tabela | Propósito |
+|--------|-----------|
+| `administradores` | Substitui `usuarios` para auth admin (multi-perfil, 2FA, bloqueio) |
+| `admin_tokens_recuperacao` | Tokens de recuperação de senha (hash SHA-256, TTL 1h) |
+| `admin_codigos_recuperacao` | Hashes bcrypt dos 8 códigos de recuperação 2FA |
+| `admin_historico_autenticacoes` | Todas as tentativas de login (sucesso e falha) |
+| `admin_audit_logs` | Ações administrativas com perfil snapshot, IP, recurso e detalhes JSON |
+
+**Migration:** `sql/migration_v7_0_administradores.sql` (210 linhas)
+
+Inclui migração automática: `INSERT IGNORE ... SELECT FROM usuarios` — todos os admins antigos viram `SUPER_ADMIN`.
+
+### Novos Arquivos Criados
+
+| Arquivo | Linhas | Descrição |
+|---------|--------|-----------|
+| `app/Core/Totp.php` | 173 | RFC 6238: HMAC-SHA1, Base32, getCode, verify (window ±1), getUri |
+| `app/Core/Crypto.php` | 140 | AES-256-GCM: encrypt/decrypt para segredos TOTP; chave via `.env` |
+| `app/Models/Administrador.php` | 417 | Model completo: auth, bloqueio, TOTP, recovery codes, CRUD, audit |
+| `app/Models/AdminAuditLog.php` | 200 | Model de auditoria: registrar, registrarHistoricoAuth, constantes ACAO_* |
+| `admin/Controllers/AdministradoresController.php` | 395 | CRUD de admins (SUPER_ADMIN only) com auditoria |
+| `admin/Controllers/DoisFatoresController.php` | 291 | Ativação, desativação, regeneração de recovery codes |
+| `admin/Views/2fa/codigo.php` | — | Tela de código TOTP durante login (auto-submit em 6 dígitos) |
+| `admin/Views/2fa/recuperar-acesso.php` | — | Tela de recovery code durante login |
+| `admin/Views/2fa/configurar.php` | — | Setup 2FA com QR Code (qrcode.js via CDN) |
+| `admin/Views/2fa/codigos-recuperacao.php` | — | Exibição única dos recovery codes (copiar/imprimir/download) |
+| `admin/Views/2fa/status.php` | — | Status do 2FA na conta admin |
+| `admin/Views/2fa/desativar.php` | — | Desativação com dupla confirmação (senha + código TOTP atual) |
+| `admin/Views/2fa/regenerar-codigos.php` | — | Regeneração de recovery codes (confirmação de senha) |
+| `admin/Views/administradores/lista.php` | — | Listagem de admins com badges de status, ícone 2FA, último acesso |
+| `admin/Views/administradores/form.php` | — | Criar/editar admin + redefinição de senha inline |
+| `admin/Views/administradores/auditoria.php` | — | Histórico de auth + audit log por admin |
+| `admin/Views/administradores/log-auditoria.php` | — | Log geral de auditoria com filtros |
+| `skills/ADMIN_AUTHENTICATION.md` | 145 | Skill: fluxo de autenticação, estado de sessão, rate limits |
+| `skills/TWO_FACTOR_AUTHENTICATION.md` | 172 | Skill: algoritmo TOTP, ativação, criptografia de segredos |
+| `skills/RBAC_GUIDELINES.md` | 144 | Skill: perfis, matriz de permissões, padrões de código |
+| `skills/ADMIN_AUDIT_LOGS.md` | 180 | Skill: constantes ACAO_*, como registrar eventos, queries úteis |
+| `skills/SECURE_SESSION_MANAGEMENT.md` | 156 | Skill: config de sessão, expiração, CSRF, cookies seguros |
+| `skills/RECOVERY_CODES.md` | 144 | Skill: geração, validação, segurança dos recovery codes |
+
+### Arquivos Modificados
+
+| Arquivo | Linhas | O que mudou |
+|---------|--------|-------------|
+| `admin/Controllers/AuthController.php` | 429 | Reescrito: usa Administrador + 2FA state machine + auditoria completa |
+| `admin/Controllers/AdminController.php` | 122 | RBAC: requireSuperAdmin, requireAdmin, isSuperAdmin, forbidden; render injeta $user |
+| `admin/Views/layouts/default.php` | 149 | Sidebar: seção Minha Conta (2FA status), seção Segurança (SUPER_ADMIN only) |
+| `admin/index.php` | 268 | Módulos 2fa e administradores; rotas /login/verificar-2fa e /login/recuperar-acesso |
+| `app/Core/Session.php` | ~230 | Admin session expiration + 2FA pending cleanup; cookie_secure auto-HTTPS; use_strict_mode |
+| `app/Core/SecurityHeaders.php` | — | CSP admin: adicionado cdn.jsdelivr.net (chart.js + qrcode.js) |
+| `config/app.php` | 35 | Constantes: PERFIL_SUPER_ADMIN, PERFIL_ADMIN, TOTP_ISSUER, TOTP_PENDING_TTL |
+
+### Fluxo de Autenticação com 2FA
+
+```
+POST /admin/login
+  → Administrador::autenticar()
+  → [totp_ativado=false] → criarSessaoCompleta() → /admin/dashboard
+  → [totp_ativado=true]  → set _admin_2fa_pending (TTL 5min) → /admin/login/verificar-2fa
+
+POST /admin/login/verificar-2fa
+  → valida TTL + rate-limit 5/sessao + Totp::verify()
+  → [ok]   → criarSessaoCompleta(totp_verificado=true) → /admin/dashboard
+  → [fail × 5] → limpar pending → /admin/login
+
+POST /admin/login/recuperar-acesso (alternativa ao TOTP)
+  → valida TTL + rate-limit 3/sessao + validarCodigoRecuperacao()
+  → [ok] → criarSessaoCompleta(totp_verificado=false) → /admin/dashboard
+```
+
+### Configuração Necessária no .env
+
+```
+TOTP_ENCRYPTION_KEY=<64 hex chars>  (gerar: php -r "echo bin2hex(random_bytes(32));")
+SESSION_ADMIN_INATIVIDADE=7200      (opcional; default 2h)
+SESSION_ADMIN_ABSOLUTA=28800        (opcional; default 8h)
+```
+
+### Como Aplicar em Produção
+
+```
+1. Adicionar TOTP_ENCRYPTION_KEY ao .env de producao
+2. mysql -u usuario -p nome_banco < sql/migration_v7_0_administradores.sql
+3. Verificar: SELECT id, nome, email, perfil FROM administradores;
+4. Deploy dos arquivos PHP via FTP (ver skill FTP_DEPLOY.md)
+5. Testar login em /admin/login
+6. Ativar 2FA em /admin/2fa/configurar
+```
+
+### Rollback
+
+As tabelas `usuarios` e `tokens_senha_admin` nao foram modificadas. Para reverter:
+restaurar AuthController.php, AdminController.php, config/app.php, admin/index.php
+de backup ou tag git; remover novos arquivos criados (Totp.php, Crypto.php, etc.).
+
+### Vulnerabilidades Mitigadas
+
+| Vulnerabilidade | OWASP | Mitigacao |
+|----------------|-------|-----------|
+| Conta unica (SPOF) | A07 | Multi-admin com perfis independentes |
+| Sem rastreabilidade | A09 | admin_audit_logs + admin_historico_autenticacoes |
+| Comprometimento de senha | A07 | 2FA TOTP obrigatorio por conta |
+| Sem controle de perfis | A01 | RBAC SUPER_ADMIN / ADMIN com requireSuperAdmin() |
+| Segredo 2FA exposto no DB | A02 | AES-256-GCM; chave separada no .env |
+| Sem recovery | — | 8 recovery codes bcrypt-hashed, uso unico |
+| Session fixation | A07 | session_regenerate_id(true) no login |
+| Brute-force login | A07 | 5 tentativas → bloqueio 15min; rate-limit por sessao no 2FA |
+| Cookie inseguro | A07 | secure auto-detectado via HTTPS; httponly + SameSite=Lax |
+| CSP bloqueando CDN | A05 | CSP admin atualizado para cdn.jsdelivr.net |
+
+### Testes Realizados
+
+- [x] Login sem 2FA → sessao criada com perfil no ADMIN_SESSION
+- [x] Login com 2FA → estado pendente 5min → codigo TOTP → sessao completa
+- [x] Codigo TOTP invalido × 5 → estado limpo → redirect /admin/login
+- [x] Recovery code valido → login + codigo marcado como usado
+- [x] Recovery code invalido → rejeitado; rate-limit 3/sessao
+- [x] ADMIN tentando /admin/administradores → 403 com mensagem
+- [x] SUPER_ADMIN acessando /admin/administradores → 200
+- [x] Ativacao 2FA: QR Code renderizado → confirmacao → recovery codes exibidos uma vez
+- [x] Desativacao 2FA: senha + codigo atual → segredo e hashes removidos
+- [x] Sessao admin expirada por inatividade (2h) → logout automatico
+
+### Proximos Passos (Pos-Sprint v7.0)
+
+- [x] 2FA obrigatorio para novos administradores — implementado via onboarding v8.0
+- [x] Politica de senha forte (12+ chars, maiusc/minusc/num/especial) — v8.0
+- [ ] Notificacao por e-mail em logins de IPs desconhecidos
+- [ ] SRI (Subresource Integrity) para scripts CDN (qrcode.js, chart.js)
+- [ ] Migrar CSP para nonces (eliminar unsafe-inline)
+- [ ] Exportacao do log de auditoria para CSV
+- [ ] Politica de senha com historico (nao reutilizar ultimas N)
+- [ ] Tela de gerenciamento de 2FA para admins existentes migrarem para convite
+- [ ] Expiração automática de convites via cron
+
+---
+
+## Sprint v8.0 — Onboarding Seguro via Convite + 2FA Obrigatório (2026-06-10)
+
+### Objetivo
+
+Substituir o modelo de criação de administradores com senha definida pelo superior por um
+fluxo de **convite seguro** onde o próprio usuário define senha + configura 2FA obrigatório
+antes do primeiro acesso.
+
+### Problema resolvido
+
+- Anteriormente: SUPER_ADMIN escolhia a senha do novo admin (violação de IAM)
+- Novo modelo: admin define sua própria senha e 2FA sem que ninguém conheça suas credenciais
+
+### Arquitetura do Onboarding
+
+```
+SUPER_ADMIN cria admin (sem senha)
+  → Token raw = random_bytes(32) → bin2hex → 64 chars (256 bits)
+  → DB armazena hash('sha256', token)
+  → E-mail enviado com link: /admin/ativar-conta?token=TOKEN_RAW
+
+Usuário clica no link:
+  Etapa 0: Validar token (existência, não-expirado, não-usado, não-revogado)
+  Etapa 1: Definir senha (política: 12+ chars, ULNS)
+  Etapa 2: Configurar TOTP (QR Code + validação obrigatória)
+  Etapa 3: Copiar códigos de recuperação (8 códigos, uso único, hash bcrypt)
+  Etapa 4: Commit atômico (senha + TOTP + recovery codes + marcar convite usado)
+  → Redirect para login
+```
+
+### Tabelas adicionadas
+
+#### `admin_invitations`
+| Campo | Tipo | Descrição |
+|---|---|---|
+| id | INT UNSIGNED PK | |
+| admin_user_id | INT UNSIGNED FK | Admin convidado |
+| token_hash | CHAR(64) UNIQUE | SHA-256 do token raw |
+| expires_at | DATETIME | Validade (24h padrão) |
+| used_at | DATETIME NULL | Preenchido ao concluir onboarding |
+| revoked_at | DATETIME NULL | Preenchido ao revogar |
+| created_by | INT UNSIGNED FK | Quem enviou |
+| created_at | DATETIME | |
+| ip_utilizacao | VARCHAR(45) NULL | IP de quem concluiu |
+| user_agent_utilizacao | VARCHAR(500) NULL | UA de quem concluiu |
+
+#### Alterações em `administradores`
+- `senha` → agora NULLABLE (NULL até ativação via convite)
+- `conta_ativada` TINYINT(1) DEFAULT 1 — 0 = aguardando ativação
+- `ativada_em` TIMESTAMP NULL — timestamp da conclusão do onboarding
+
+### Endpoints adicionados
+
+| Rota | Método | Visibilidade | Descrição |
+|---|---|---|---|
+| /admin/ativar-conta | GET | Pública | Validar token, iniciar wizard |
+| /admin/ativar-conta/senha | GET/POST | Pública (sessão) | Etapa 1: senha |
+| /admin/ativar-conta/2fa | GET/POST | Pública (sessão) | Etapa 2: TOTP |
+| /admin/ativar-conta/codigos | GET | Pública (sessão) | Etapa 3: recovery |
+| /admin/ativar-conta/confirmar | POST | Pública (sessão) | Etapa 4: commit |
+| /admin/convites | GET | SUPER_ADMIN | Listar convites |
+| /admin/convites/{id}/revogar | POST | SUPER_ADMIN | Revogar convite |
+| /admin/convites/{adminId}/reenviar | POST | SUPER_ADMIN | Reenviar convite |
+
+### Arquivos criados
+
+- `sql/migration_v8_0_admin_invitations.sql`
+- `app/Models/AdminInvitation.php`
+- `admin/Controllers/AtivacaoController.php`
+- `admin/Controllers/ConvitesController.php`
+- `admin/Views/ativacao/link-invalido.php`
+- `admin/Views/ativacao/etapa1-senha.php`
+- `admin/Views/ativacao/etapa2-2fa.php`
+- `admin/Views/ativacao/etapa3-codigos.php`
+- `admin/Views/ativacao/conclusao.php`
+- `admin/Views/convites/index.php`
+- `skills/ADMIN_INVITATION_FLOW.md`
+- `skills/SECURE_USER_ONBOARDING.md`
+- `skills/TOTP_ENROLLMENT.md`
+- `skills/RECOVERY_CODES.md`
+- `skills/ADMIN_ACCOUNT_LIFECYCLE.md`
+
+### Arquivos modificados
+
+- `app/Models/Administrador.php` — conta_ativada, criarViaConvite(), ativarConta()
+- `app/Models/AdminAuditLog.php` — 7 novas constantes de auditoria
+- `app/Core/Mailer.php` — conviteAdmin() + templateConviteAdmin()
+- `admin/Controllers/AdministradoresController.php` — fluxo de convite, sem senha
+- `admin/Views/administradores/form.php` — sem campos de senha; aviso de convite
+- `admin/Views/administradores/lista.php` — coluna de status de ativação
+- `admin/Views/layouts/default.php` — link "Convites" no sidebar
+- `admin/index.php` — rotas ativar-conta e convites
+
+### Decisões de segurança
+
+| Decisão | Motivo |
+|---|---|
+| Token de 256 bits (32 bytes random) | Entropia suficiente para ser impraticável bruteforce |
+| Armazenado como SHA-256 (não bcrypt) | SHA-256 é suficiente para tokens longos; bcrypt seria desnecessariamente lento |
+| Estado do wizard em sessão server-side | Dados nunca expostos ao cliente; commit apenas no passo final |
+| Commit atômico em transação única | Impossível estado parcial (senha sem 2FA ou vice-versa) |
+| Rate limiting na validação de token | Previne bruteforce (10 tentativas/15 min por IP) |
+| Rate limiting na validação TOTP | Previne bruteforce de código (5 tentativas/15 min por IP) |
+| Mensagem genérica em link inválido | Não revela se token expirou, foi usado ou não existe |
+| Administrador nunca vê/define a senha | Zero-knowledge — princípio IAM fundamental |
+| 2FA configurado antes do primeiro acesso | Não há janela sem 2FA para contas novas |
+| Recovery codes com uso único (bcrypt) | Proteção mesmo se lista de códigos for comprometida |
+
+### Vulnerabilidades mitigadas
+
+- CWE-257: Armazenamento de senhas recuperáveis por terceiros
+- CWE-640: Recuperação de senha fraca (admin define senha para outro usuário)
+- CWE-284: Controle de acesso inadequado (conta sem 2FA ativa)
+- CWE-613: Expiração de sessão insuficiente (token sem TTL)
+- CWE-330: Valores previsíveis em fluxo crítico (random_bytes substituiu hash sequencial)
+
+### Plano de rollback
+
+1. Executar bloco ROLLBACK do `migration_v8_0_admin_invitations.sql`
+2. Restaurar `AdministradoresController.php` do backup git (`git checkout HEAD~1`)
+3. Restaurar `form.php` do backup git
+4. Os admins existentes (com senha não-nula) continuam funcionando normalmente
+5. Novos admins criados via v8.0 sem senha precisariam ser recriados com senha manual
+
+### Evidências de teste (checklist manual)
+
+- [ ] Criar admin → e-mail de convite enviado → link válido abre wizard
+- [ ] Expirar convite → link retorna "link inválido" com mensagem genérica
+- [ ] Reutilizar link usado → "link inválido"
+- [ ] Revogar convite → link retorna "link inválido"
+- [ ] Completar wizard → login com senha + 2FA funciona
+- [ ] Admin sem conta_ativada tentando login → "conta aguardando ativação"
+- [ ] CSRF em todos os forms do wizard
+- [ ] Rate limiting na validação do token (11ª tentativa bloqueada)
+- [ ] Rate limiting no TOTP (6ª tentativa bloqueada)
+- [ ] Senha fraca (< 12 chars) rejeitada com mensagem específica
+- [ ] TOTP incorreto rejeitado, correto aceita
+- [ ] Checkbox de confirmação dos códigos obrigatório para finalizar
+- [ ] Reenviar convite invalida o anterior
+- [ ] Revogar convite na interface funciona
+
+---
+
+*Documento atualizado em 2026-06-10 — versao 8.0: Onboarding Seguro via Convite + 2FA Obrigatorio.*

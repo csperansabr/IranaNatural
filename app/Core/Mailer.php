@@ -17,14 +17,25 @@ class Mailer
         return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $htmlBody, $headers);
     }
 
-    /** Pedido criado — notifica o cliente */
-    public static function pedidoCliente(array $pedido, array $itens, array $cliente): bool
+    /** Pedido criado — notifica o cliente (com link de pagamento se disponível) */
+    public static function pedidoCliente(array $pedido, array $itens, array $cliente, string $checkoutUrl = ''): bool
     {
         if (empty($cliente['email'])) return false;
-        $html    = self::templatePedido($pedido, $itens, $cliente, 'cliente');
+        $html    = self::templatePedido($pedido, $itens, $cliente, 'cliente', $checkoutUrl);
         $assunto = 'Pedido recebido — #' . $pedido['numero'] . ' — ' . APP_NAME;
         $ok      = self::enviar($cliente['email'], $assunto, $html);
         self::registrarLog('pedido_criado_cliente', (int)($pedido['id'] ?? 0), $cliente['email'], $assunto, $ok);
+        return $ok;
+    }
+
+    /** Reenvio do link de pagamento ao cliente para pedidos aguardando pagamento */
+    public static function reenviarLinkPagamento(array $pedido, array $itens, array $cliente, string $checkoutUrl): bool
+    {
+        if (empty($cliente['email'])) return false;
+        $html    = self::templatePedido($pedido, $itens, $cliente, 'cliente', $checkoutUrl);
+        $assunto = 'Link de pagamento — Pedido #' . $pedido['numero'] . ' — ' . APP_NAME;
+        $ok      = self::enviar($cliente['email'], $assunto, $html);
+        self::registrarLog('link_pagamento_reenvio', (int)($pedido['id'] ?? 0), $cliente['email'], $assunto, $ok);
         return $ok;
     }
 
@@ -97,9 +108,176 @@ class Mailer
         }
     }
 
+    // ── WhatsApp admin via CallMeBot ─────────────────────────────────────────
+
+    /**
+     * Envia notificação WhatsApp ao admin via CallMeBot.
+     * Silencioso em caso de falha — não bloqueia o fluxo principal.
+     */
+    public static function whatsappAdmin(string $mensagem): void
+    {
+        $phone  = defined('CALLMEBOT_PHONE')  ? CALLMEBOT_PHONE  : '';
+        $apikey = defined('CALLMEBOT_APIKEY') ? CALLMEBOT_APIKEY : '';
+
+        if ($phone === '' || $apikey === '') {
+            return;
+        }
+
+        $url = 'https://api.callmebot.com/whatsapp.php'
+             . '?phone='  . urlencode($phone)
+             . '&text='   . urlencode($mensagem)
+             . '&apikey=' . urlencode($apikey);
+
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'GET',
+                'timeout' => 5,
+                'ignore_errors' => true,
+            ],
+        ]);
+
+        @file_get_contents($url, false, $ctx);
+    }
+
+    // ── Convite de administrador ─────────────────────────────────────────────
+
+    /**
+     * Envia convite de ativação de conta para um novo administrador.
+     *
+     * @param string $emailDestino  E-mail do convidado
+     * @param string $nomeDestino   Nome do convidado
+     * @param string $perfil        Perfil atribuído (ADMIN / SUPER_ADMIN)
+     * @param string $linkAtivacao  URL completa com token de ativação
+     * @param string $expiresAt     Data/hora de expiração (Y-m-d H:i:s)
+     * @param string $criadoPor     Nome do administrador que enviou o convite
+     */
+    public static function conviteAdmin(
+        string $emailDestino,
+        string $nomeDestino,
+        string $perfil,
+        string $linkAtivacao,
+        string $expiresAt,
+        string $criadoPor
+    ): bool {
+        $assunto = 'Convite para acessar o painel administrativo — ' . APP_NAME;
+        $html    = self::templateConviteAdmin(
+            $nomeDestino, $perfil, $linkAtivacao, $expiresAt, $criadoPor
+        );
+        $ok = self::enviar($emailDestino, $assunto, $html);
+        self::registrarLog('convite_admin', 0, $emailDestino, $assunto, $ok);
+        return $ok;
+    }
+
     // ── Templates privados ───────────────────────────────────────────────────
 
-    private static function templatePedido(array $pedido, array $itens, array $cliente, string $tipo): string
+    private static function templateConviteAdmin(
+        string $nome,
+        string $perfil,
+        string $link,
+        string $expiresAt,
+        string $criadoPor
+    ): string {
+        $h         = fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+        $perfilLabel = $perfil === 'SUPER_ADMIN' ? 'Super Administrador' : 'Administrador';
+        $expFormatado = date('d/m/Y \à\s H:i', strtotime($expiresAt));
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convite — {$h(APP_NAME)}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;padding:30px 0;">
+  <tr>
+    <td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+
+        <!-- Header -->
+        <tr>
+          <td style="background:#2C5F2E;padding:32px 40px;text-align:center;">
+            <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px;">{$h(APP_NAME)}</h1>
+            <p style="margin:6px 0 0;color:#a8d5a2;font-size:13px;">Painel Administrativo</p>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td style="padding:40px 40px 20px;">
+            <h2 style="margin:0 0 16px;color:#1a202c;font-size:18px;">Olá, {$h($nome)}!</h2>
+            <p style="margin:0 0 16px;color:#4a5568;line-height:1.6;">
+              Você foi convidado por <strong>{$h($criadoPor)}</strong> para acessar
+              o painel administrativo do <strong>{$h(APP_NAME)}</strong>
+              com o perfil de <strong>{$h($perfilLabel)}</strong>.
+            </p>
+            <p style="margin:0 0 24px;color:#4a5568;line-height:1.6;">
+              Para ativar sua conta, você precisará:
+            </p>
+            <ol style="margin:0 0 24px;padding-left:20px;color:#4a5568;line-height:2;">
+              <li>Criar sua senha pessoal segura</li>
+              <li>Configurar a autenticação em dois fatores (2FA)</li>
+              <li>Salvar seus códigos de recuperação</li>
+            </ol>
+
+            <!-- CTA Button -->
+            <table cellpadding="0" cellspacing="0" style="margin:0 auto 28px;">
+              <tr>
+                <td style="background:#2C5F2E;border-radius:6px;padding:14px 32px;text-align:center;">
+                  <a href="{$h($link)}" style="color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:0.5px;">
+                    Ativar Minha Conta
+                  </a>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Expiration alert -->
+            <div style="background:#fff8e1;border-left:4px solid #f59e0b;padding:14px 16px;border-radius:4px;margin-bottom:24px;">
+              <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
+                <strong>Atenção:</strong> Este link expira em <strong>{$h($expFormatado)}</strong>.<br>
+                Caso o prazo expire, solicite um novo convite ao administrador.
+              </p>
+            </div>
+
+            <!-- Security notice -->
+            <div style="background:#f0f9f0;border:1px solid #c6f6d5;padding:14px 16px;border-radius:4px;margin-bottom:24px;">
+              <p style="margin:0 0 8px;color:#276749;font-size:13px;font-weight:700;">Instruções de segurança:</p>
+              <ul style="margin:0;padding-left:18px;color:#276749;font-size:12px;line-height:1.8;">
+                <li>Nunca compartilhe este link com ninguém</li>
+                <li>O link é de uso único e pessoal</li>
+                <li>Escolha uma senha forte e única</li>
+                <li>Guarde seus códigos de recuperação em local seguro</li>
+                <li>Se não esperava este e-mail, ignore-o — nenhuma ação é necessária</li>
+              </ul>
+            </div>
+
+            <p style="margin:0;color:#718096;font-size:12px;line-height:1.5;">
+              Se o botão acima não funcionar, copie e cole este link no seu navegador:<br>
+              <a href="{$h($link)}" style="color:#2C5F2E;word-break:break-all;font-size:11px;">{$h($link)}</a>
+            </p>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f7fafc;padding:20px 40px;border-top:1px solid #e2e8f0;text-align:center;">
+            <p style="margin:0;color:#a0aec0;font-size:11px;">
+              Este é um e-mail automático do sistema {$h(APP_NAME)}. Não responda a este e-mail.
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
+HTML;
+    }
+
+    private static function templatePedido(array $pedido, array $itens, array $cliente, string $tipo, string $checkoutUrl = ''): string
     {
         $h  = fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
         $m  = fn(float  $v): string => 'R$&nbsp;' . number_format($v, 2, ',', '.');
@@ -143,6 +321,30 @@ class Mailer
         $descontoHtml = (float)$pedido['desconto'] > 0
             ? '<tr><td style="color:#5A4E40;padding:6px 0;">Desconto</td><td style="text-align:right;color:#c0392b;padding:6px 0;">&ndash;&nbsp;' . $m((float)$pedido['desconto']) . '</td></tr>'
             : '';
+
+        $ctaPagamentoHtml = '';
+        if ($tipo === 'cliente' && $checkoutUrl !== '') {
+            $urlEsc = htmlspecialchars($checkoutUrl, ENT_QUOTES, 'UTF-8');
+            $ctaPagamentoHtml = '
+  <!-- CTA Link de Pagamento -->
+  <tr>
+    <td style="padding:24px 40px 0;text-align:center;">
+      <table cellpadding="0" cellspacing="0" style="margin:0 auto 14px;">
+        <tr>
+          <td style="background:#2C5F2E;border-radius:8px;padding:16px 36px;">
+            <a href="' . $urlEsc . '" style="color:#EDE3CE;text-decoration:none;font-size:16px;font-weight:bold;letter-spacing:0.5px;">
+              💳&nbsp; Finalizar Pagamento
+            </a>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:0;font-size:11px;color:#8A7A6A;line-height:1.6;">
+        Se o botão não funcionar, copie e cole este link no navegador:<br>
+        <a href="' . $urlEsc . '" style="color:#2C5F2E;word-break:break-all;font-size:10px;">' . $urlEsc . '</a>
+      </p>
+    </td>
+  </tr>';
+        }
 
         return '<!DOCTYPE html>
 <html lang="pt-BR">
@@ -230,6 +432,7 @@ class Mailer
       </p>
     </td>
   </tr>
+' . $ctaPagamentoHtml . '
 
   <!-- Itens do pedido -->
   <tr>

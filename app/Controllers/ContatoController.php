@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\RateLimit;
 use App\Core\Session;
 
 class ContatoController extends Controller
@@ -24,6 +25,14 @@ class ContatoController extends Controller
     {
         if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
             Session::flash('contato_erro', 'Erro de segurança. Recarregue a página e tente novamente.');
+            $this->redirect(APP_URL . '/contato');
+            return;
+        }
+
+        // Rate limit: 5 envios por IP por hora (anti-spam)
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        if (!RateLimit::allow('contato_ip', $ip, 5, 3600)) {
+            Session::flash('contato_erro', 'Muitos envios recentes. Aguarde alguns minutos ou use o WhatsApp.');
             $this->redirect(APP_URL . '/contato');
             return;
         }
@@ -57,6 +66,7 @@ class ContatoController extends Controller
         );
 
         if ($enviado) {
+            RateLimit::hit('contato_ip', $ip, 3600);
             Session::flash('contato_ok', 'Mensagem enviada com sucesso! Em breve entraremos em contato.');
         } else {
             Session::flash('contato_erro', 'Não foi possível enviar a mensagem. Tente pelo WhatsApp.');

@@ -93,6 +93,7 @@ $selEstado = !empty($old['estado']) ? $old['estado'] : ($endereco['estado'] ?? '
                         <label>CEP</label>
                         <input type="text" name="cep" value="<?= $v('cep', 'endereco') ?>"
                                placeholder="00000-000" maxlength="9" data-mask="cep">
+                        <span class="cep-status" data-cep-status></span>
                     </div>
                     <div class="adm-form-group" style="grid-column:span 2">
                         <label>Logradouro (Rua / Avenida)</label>

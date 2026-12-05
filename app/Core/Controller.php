@@ -34,7 +34,7 @@ abstract class Controller
         exit;
     }
 
-    protected function notFound(): void
+    public function notFound(): void
     {
         http_response_code(404);
         $content = '';

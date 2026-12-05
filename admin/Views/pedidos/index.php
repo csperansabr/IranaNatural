@@ -83,8 +83,17 @@
                             <?= Pedido::statusLabel($p['status']) ?>
                         </span>
                     </td>
-                    <td>
+                    <td style="white-space:nowrap">
                         <a href="/admin/pedidos/<?= $p['id'] ?>" class="adm-btn adm-btn-sm adm-btn-secondary">Ver</a>
+                        <?php if ($p['status'] === 'aguardando_pagamento'): ?>
+                        <form method="POST" action="/admin/pedidos/<?= $p['id'] ?>/excluir" style="display:inline"
+                              onsubmit="return confirm('Excluir o pedido <?= htmlspecialchars($p['numero'], ENT_QUOTES, 'UTF-8') ?>?\n\nEsta ação é irreversível.')">
+                            <input type="hidden" name="_csrf" value="<?= \App\Core\Session::csrfToken() ?>">
+                            <button type="submit" class="adm-btn adm-btn-sm adm-btn-danger">Excluir</button>
+                        </form>
+                        <?php else: ?>
+                        <button type="button" class="adm-btn adm-btn-sm adm-btn-secondary" disabled title="Apenas pedidos aguardando pagamento podem ser excluídos">Excluir</button>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

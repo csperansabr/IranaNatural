@@ -363,6 +363,11 @@
     /* ── Botão calcular ── */
     document.getElementById('btn-calcular-frete').addEventListener('click', calcularFrete);
 
+    /* ── Auto-calcula ao carregar se o CEP já está preenchido ── */
+    if (document.getElementById('frete-cep-input').value.replace(/\D/g, '').length === 8) {
+        calcularFrete();
+    }
+
     /* ── Enter no campo CEP dispara cálculo ── */
     document.getElementById('frete-cep-input').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); calcularFrete(); }

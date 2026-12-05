@@ -453,7 +453,7 @@ INSERT INTO `configuracoes` (`chave`, `valor`, `descricao`) VALUES
     ('site_nome',     'Iraná Natural',                           'Nome exibido no site e e-mails'),
     ('site_slogan',   'Natureza em cada detalhe',               'Slogan do site'),
     ('whatsapp',      '5551992296036',                          'Número WhatsApp com DDI (sem + ou espaços)'),
-    ('email_contato', 'contato@irananatural.com.br',            'E-mail de contato público'),
+    ('email_contato', 'zelicabral@gmail.com',                   'E-mail de contato público'),
     ('instagram',     'https://instagram.com/irananatural',     'Link para o perfil Instagram'),
     ('horario',       'Seg–Sex: 9h–18h | Sáb: 9h–13h',         'Horário de atendimento exibido no site'),
     ('endereco',      'Rio Grande do Sul, Brasil',              'Endereço de contato exibido no site'),

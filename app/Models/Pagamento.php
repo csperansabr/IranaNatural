@@ -122,6 +122,24 @@ class Pagamento extends Model
         return $this->queryOne("SELECT * FROM webhook_logs WHERE id = ?", [$id]);
     }
 
+    public function renovarCheckout(int $pedidoId, string $checkoutUrl, ?string $invoiceSlug, ?array $payload): void
+    {
+        $pag = $this->findByPedido($pedidoId);
+        $fields = [
+            'checkout_url'    => $checkoutUrl,
+            'status'          => 'pending',
+            'payload_criacao' => $payload ? json_encode($payload) : null,
+        ];
+        if ($invoiceSlug !== null) $fields['invoice_slug'] = $invoiceSlug;
+
+        if ($pag) {
+            $this->update($pag['id'], $fields);
+        } else {
+            $fields['pedido_id'] = $pedidoId;
+            $this->insert($fields);
+        }
+    }
+
     public function isDuplicate(string $transactionNsu): bool
     {
         if ($transactionNsu === '') return false;

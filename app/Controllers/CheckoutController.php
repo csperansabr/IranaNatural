@@ -252,10 +252,23 @@ class CheckoutController extends Controller
             return;
         }
 
-        // 4. Send "order created" confirmation emails (non-blocking)
+        // 4. WhatsApp notification to admin (non-blocking)
+        try {
+            $totalFmt = 'R$ ' . number_format((float)$pedido['total'], 2, ',', '.');
+            $msg = "🛒 *Novo Pedido — " . APP_NAME . "*\n"
+                 . "Pedido: " . $pedido['numero'] . "\n"
+                 . "Cliente: " . ($cliente['nome'] ?? '') . "\n"
+                 . "Total: " . $totalFmt . "\n"
+                 . "Status: Aguardando pagamento";
+            Mailer::whatsappAdmin($msg);
+        } catch (\Throwable $e) {
+            error_log('[Checkout] WhatsApp admin falhou: ' . $e->getMessage());
+        }
+
+        // 5. Send "order created" confirmation emails (non-blocking)
         if (!$this->pedidoModel->isEmailEnviado($pedidoId, 'pedido')) {
             try {
-                Mailer::pedidoCliente($pedido, $pedidoItens, $cliente);
+                Mailer::pedidoCliente($pedido, $pedidoItens, $cliente, $ipResponse['checkout_url'] ?? '');
                 Mailer::pedidoLoja($pedido, $pedidoItens, $cliente);
                 $this->pedidoModel->marcarEmailEnviado($pedidoId, 'pedido');
             } catch (\Throwable $e) {

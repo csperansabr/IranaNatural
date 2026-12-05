@@ -467,3 +467,10 @@ body { font-family: 'Lato', sans-serif; font-size: 14px; color: var(--adm-texto)
     .adm-filter-group  { min-width: unset; }
     .adm-pedido-meta   { grid-template-columns: 1fr; }
 }
+
+/* CEP autocomplete */
+.cep-status            { display: block; font-size: 0.78rem; min-height: 1.1em; }
+.cep-status--info      { color: #718096; }
+.cep-status--aviso     { color: #9a6200; }
+.cep-status--erro      { color: #c0392b; }
+select.select-readonly { pointer-events: none; background: #F7FAFC; color: #718096; cursor: default; }
