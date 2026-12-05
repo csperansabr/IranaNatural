@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Verificação de propriedade do Google Search Console — não remover -->
+    <meta name="google-site-verification" content="kg_gpodPXzHUOGdPNXWmUd0pN_FPyJW54cE7aYJm_XE" />
 
     <title><?= htmlspecialchars($meta['title'] ?? APP_NAME, ENT_QUOTES, 'UTF-8') ?></title>
     <meta name="description" content="<?= htmlspecialchars($meta['description'] ?? APP_SLOGAN, ENT_QUOTES, 'UTF-8') ?>">
