@@ -54,7 +54,7 @@ class FreteController extends Controller
             echo json_encode(['ok' => true, 'opcoes' => $opcoes]);
         } catch (\Throwable $e) {
             @file_put_contents(
-                ROOT . '/logs/melhorenvio.log',
+                LOG_DIR . '/melhorenvio.log',
                 json_encode(['ts' => date('c'), 'err' => $e->getMessage()], JSON_UNESCAPED_UNICODE) . "\n",
                 FILE_APPEND | LOCK_EX
             );

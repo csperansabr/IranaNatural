@@ -6,8 +6,8 @@ abstract class Controller
     protected function render(string $view, array $data = [], string $layout = 'default'): void
     {
         extract($data);
-        $viewFile   = ROOT . "/app/Views/{$view}.php";
-        $layoutFile = ROOT . "/app/Views/layouts/{$layout}.php";
+        $viewFile   = APP_VIEWS_DIR . "/{$view}.php";
+        $layoutFile = APP_VIEWS_DIR . "/layouts/{$layout}.php";
 
         if (!file_exists($viewFile)) {
             die("View não encontrada: {$view}");
@@ -38,9 +38,9 @@ abstract class Controller
     {
         http_response_code(404);
         $content = '';
-        $layout = ROOT . '/app/Views/layouts/default.php';
+        $layout = APP_VIEWS_DIR . '/layouts/default.php';
         ob_start();
-        require ROOT . '/app/Views/errors/404.php';
+        require APP_VIEWS_DIR . '/errors/404.php';
         $content = ob_get_clean();
         require $layout;
     }

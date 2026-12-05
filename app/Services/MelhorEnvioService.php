@@ -195,6 +195,6 @@ class MelhorEnvioService
             'err'  => $err,
             'resp' => is_string($resp) ? substr($resp, 0, 600) : null,
         ], JSON_UNESCAPED_UNICODE) . "\n";
-        @file_put_contents(ROOT . '/logs/melhorenvio.log', $entry, FILE_APPEND | LOCK_EX);
+        @file_put_contents(LOG_DIR . '/melhorenvio.log', $entry, FILE_APPEND | LOCK_EX);
     }
 }

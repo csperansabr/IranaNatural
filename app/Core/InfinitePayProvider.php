@@ -202,7 +202,7 @@ class InfinitePayProvider
 
     private function log(array $data): void
     {
-        $logFile = ROOT . '/logs/infinitepay.log';
+        $logFile = LOG_DIR . '/infinitepay.log';
         $entry   = json_encode(array_merge(['ts' => date('c')], $data), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
         @file_put_contents($logFile, $entry, FILE_APPEND | LOCK_EX);
     }

@@ -11,7 +11,7 @@ class ImportacaoController extends AdminController
 {
     private const ENTIDADES = ['produtos', 'insumos', 'estoque'];
     private const MAX_SIZE  = 5 * 1024 * 1024; // 5 MB
-    private const TEMP_DIR  = ROOT . '/uploads/temp/';
+    private const TEMP_DIR  = TMP_DIR . '/importacao/';
 
     public function index(): void
     {

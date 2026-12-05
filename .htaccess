@@ -14,7 +14,8 @@ RewriteBase /
 
 # Bloqueia acesso HTTP a diretórios de desenvolvimento
 <IfModule mod_rewrite.c>
-    RewriteRule ^(tests|tools|setup|config|skills|scripts|memory)(/|$) - [F,L]
+    RewriteRule ^(app|bootstrap|config|routes|storage|logs|sql|database|docs|tests|tools|setup|skills|scripts|memory)(/|$) - [F,L]
+    RewriteRule ^admin/(Controllers|Views)(/|$) - [F,L]
 </IfModule>
 
 # ── HTTPS obrigatório ─────────────────────────────────────────────────────────

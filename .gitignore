@@ -27,7 +27,9 @@ config/debug.php
 #################################################
 
 logs/
+storage/
 *.log
+
 error_log
 php_errorlog
 

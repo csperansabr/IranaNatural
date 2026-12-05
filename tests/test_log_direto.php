@@ -1,22 +1,6 @@
 <?php
 define('ROOT', dirname(__DIR__));
-require_once ROOT . '/config/database.php';
-require_once ROOT . '/config/app.php';
-require_once ROOT . '/config/payment.php';
-
-spl_autoload_register(function (string $class): void {
-    $map = [
-        'App\\Core\\'   => ROOT . '/app/Core/',
-        'App\\Models\\' => ROOT . '/app/Models/',
-    ];
-    foreach ($map as $prefix => $dir) {
-        if (str_starts_with($class, $prefix)) {
-            $file = $dir . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
-            if (file_exists($file)) require_once $file;
-            return;
-        }
-    }
-});
+require_once ROOT . '/bootstrap/app.php';
 
 $rawBody = '{"order_nsu":"IRA-TEST-CLI-DIRETO","paid_amount":1000,"installments":1,"capture_method":"credit_card","receipt_url":"https://comprovante.test/cli","transaction_nsu":"CLI-TEST-NSU-DIRETO","items":[]}';
 

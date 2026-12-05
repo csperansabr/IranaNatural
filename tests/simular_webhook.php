@@ -31,9 +31,7 @@ define('ROOT', dirname(__DIR__));
 $_SERVER['HTTP_HOST'] = 'irananatural.test';
 $_SERVER['HTTPS']     = 'on';
 
-require_once ROOT . '/config/database.php';
-require_once ROOT . '/config/app.php';
-require_once ROOT . '/config/payment.php';
+require_once ROOT . '/bootstrap/app.php';
 
 // ── Parâmetros ──────────────────────────────────────────────────────────────
 

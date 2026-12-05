@@ -123,6 +123,6 @@ class RateLimit
     {
         // Hash both bucket and identifier so no PII reaches the filesystem
         $key = hash('sha256', $bucket . ':' . $identifier);
-        return sys_get_temp_dir() . '/rl_' . $key . '.dat';
+        return RATELIMIT_DIR . '/rl_' . $key . '.dat';
     }
 }

@@ -7,7 +7,7 @@ namespace App\Core;
  * Call gate() as the very first thing in the webhook controller.
  * It exits with the appropriate HTTP status on any violation,
  * writing a sanitized audit entry (no secrets, no payload) to
- * logs/webhook_security.log and incrementing the per-IP fail counter.
+ * storage/logs/webhook_security.log and incrementing the per-IP fail counter.
  */
 class WebhookGuard
 {
@@ -93,7 +93,7 @@ class WebhookGuard
     private function failFilePath(string $ip): string
     {
         // Hash the IP so no PII is written to the filesystem path
-        return sys_get_temp_dir() . '/whrle_' . hash('sha256', $ip) . '.dat';
+        return RATELIMIT_DIR . '/whrle_' . hash('sha256', $ip) . '.dat';
     }
 
     // ── Rejection ────────────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ class WebhookGuard
         ], JSON_UNESCAPED_UNICODE) . "\n";
 
         @file_put_contents(
-            ROOT . '/logs/webhook_security.log',
+            LOG_DIR . '/webhook_security.log',
             $entry,
             FILE_APPEND | LOCK_EX
         );

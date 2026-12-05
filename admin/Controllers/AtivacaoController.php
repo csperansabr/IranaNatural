@@ -141,7 +141,7 @@ class AtivacaoController extends AdminController
         }
 
         $pageTitle = 'Ativar Conta — Passo 1: Senha';
-        require ROOT . '/admin/Views/ativacao/etapa1-senha.php';
+        require ADMIN_VIEWS_DIR . '/ativacao/etapa1-senha.php';
     }
 
     // ── Etapa 2: Configurar 2FA ───────────────────────────────────
@@ -188,7 +188,7 @@ class AtivacaoController extends AdminController
         }
 
         $pageTitle = 'Ativar Conta — Passo 2: Autenticação em Dois Fatores';
-        require ROOT . '/admin/Views/ativacao/etapa2-2fa.php';
+        require ADMIN_VIEWS_DIR . '/ativacao/etapa2-2fa.php';
     }
 
     // ── Etapa 3: Códigos de recuperação ──────────────────────────
@@ -211,7 +211,7 @@ class AtivacaoController extends AdminController
         $admin   = $this->adminModel->findById($adminId);
 
         $pageTitle = 'Ativar Conta — Passo 3: Códigos de Recuperação';
-        require ROOT . '/admin/Views/ativacao/etapa3-codigos.php';
+        require ADMIN_VIEWS_DIR . '/ativacao/etapa3-codigos.php';
     }
 
     // ── Etapa 4: Confirmar e gravar tudo no DB ────────────────────
@@ -296,7 +296,7 @@ class AtivacaoController extends AdminController
         session_regenerate_id(true);
 
         $pageTitle = 'Conta Ativada com Sucesso';
-        require ROOT . '/admin/Views/ativacao/conclusao.php';
+        require ADMIN_VIEWS_DIR . '/ativacao/conclusao.php';
     }
 
     // ── Link inválido ─────────────────────────────────────────────
@@ -350,7 +350,7 @@ class AtivacaoController extends AdminController
     private function renderLinkInvalido(string $motivo): void
     {
         $pageTitle = 'Link Inválido';
-        require ROOT . '/admin/Views/ativacao/link-invalido.php';
+        require ADMIN_VIEWS_DIR . '/ativacao/link-invalido.php';
         exit;
     }
 

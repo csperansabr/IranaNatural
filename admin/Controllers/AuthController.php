@@ -79,7 +79,7 @@ class AuthController extends AdminController
             }
         }
 
-        require ROOT . '/admin/Views/login.php';
+        require ADMIN_VIEWS_DIR . '/login.php';
     }
 
     public function verificar2fa(): void
@@ -134,7 +134,7 @@ class AuthController extends AdminController
             }
         }
 
-        require ROOT . '/admin/Views/2fa/codigo.php';
+        require ADMIN_VIEWS_DIR . '/2fa/codigo.php';
     }
 
     public function recuperarAcesso(): void
@@ -185,7 +185,7 @@ class AuthController extends AdminController
             }
         }
 
-        require ROOT . '/admin/Views/2fa/recuperar-acesso.php';
+        require ADMIN_VIEWS_DIR . '/2fa/recuperar-acesso.php';
     }
 
     public function logout(): void
@@ -238,7 +238,7 @@ class AuthController extends AdminController
             return;
         }
 
-        require ROOT . '/admin/Views/recuperar-senha.php';
+        require ADMIN_VIEWS_DIR . '/recuperar-senha.php';
     }
 
     public function novaSenha(string $token = ''): void
@@ -295,7 +295,7 @@ class AuthController extends AdminController
             }
         }
 
-        require ROOT . '/admin/Views/nova-senha.php';
+        require ADMIN_VIEWS_DIR . '/nova-senha.php';
     }
 
     // ── Alteração de senha (admin autenticado) ────────────────────────────────

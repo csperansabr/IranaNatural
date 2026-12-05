@@ -26,8 +26,8 @@ abstract class AdminController
         }
 
         extract($data);
-        $viewFile   = ROOT . "/admin/Views/{$view}.php";
-        $layoutFile = ROOT . "/admin/Views/layouts/default.php";
+        $viewFile   = ADMIN_VIEWS_DIR . "/{$view}.php";
+        $layoutFile = ADMIN_VIEWS_DIR . "/layouts/default.php";
 
         if (!file_exists($viewFile)) {
             die("Admin view não encontrada: {$view}");
@@ -142,7 +142,7 @@ abstract class AdminController
                  . '<strong>Acesso negado.</strong> ' . htmlspecialchars($mensagem, ENT_QUOTES, 'UTF-8')
                  . '</div></div>';
 
-        $layoutFile = ROOT . '/admin/Views/layouts/default.php';
+        $layoutFile = ADMIN_VIEWS_DIR . '/layouts/default.php';
         require $layoutFile;
         exit;
     }

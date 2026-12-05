@@ -54,7 +54,7 @@ class FreteService
 
         if (!empty($semDimensoes)) {
             @file_put_contents(
-                ROOT . '/logs/melhorenvio.log',
+                LOG_DIR . '/melhorenvio.log',
                 json_encode([
                     'ts'          => date('c'),
                     'alerta'      => 'Produtos sem dimensões cadastradas — frete calculado com valores mínimos',
@@ -73,7 +73,7 @@ class FreteService
                 $opcoes = (new MelhorEnvioService())->calcular($cepDestino, $produtosApi);
             } catch (\Throwable $e) {
                 @file_put_contents(
-                    ROOT . '/logs/melhorenvio.log',
+                    LOG_DIR . '/melhorenvio.log',
                     json_encode([
                         'ts'           => date('c'),
                         'err'          => $e->getMessage(),
