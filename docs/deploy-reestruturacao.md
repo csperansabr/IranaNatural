@@ -17,7 +17,7 @@
 ## 1. Antes (local, Laragon)
 
 1. `git checkout refactor/estrutura-pastas`.
-2. No `.env` local acrescente `APP_ENV=development` (exibe erros só no dev).
+2. No `.env` local acrescente `APP_ENV=development` (exibe erros só no dev) e `APP_URL=http://irananatural.test` (ou a URL do seu vhost). Sem isso, os links e assets apontam para o domínio de produção.
 3. O vhost do Laragon pode continuar apontando para a raiz (o `.htaccess` da raiz encaminha para `public/`). Opcional e mais fiel: apontar para `...\WebSite - IranaNatural\public`.
 4. Mover as imagens locais: `uploads\*` → `public\uploads\` (já feito pelo Claude se o repositório local foi reestruturado por ele).
 5. Teste rápido: home, produto com foto, carrinho, frete por CEP, `/minha-conta/login`, `/admin/login` + 2FA, upload de imagem de produto, importação CSV.
@@ -36,6 +36,9 @@
 5. Conferir que `storage/` foi criado na raiz após o primeiro acesso (o PHP cria `storage/logs`, `storage/tmp`, `storage/ratelimit`). Se não criar, criar manualmente com permissão 755.
 
 ## 4. Validação em produção
+
+- [ ] `http://www.irananatural.com.br/sobre` redireciona (301) para `https://irananatural.com.br/sobre`
+- [ ] `/sitemap.xml` lista os produtos; reenviar no Search Console
 
 - [ ] Home, listagem, página de produto **com foto**
 - [ ] Carrinho, cálculo de frete, checkout até o link da InfinitePay (pode cancelar no link)

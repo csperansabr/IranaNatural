@@ -510,11 +510,13 @@ section { padding: 5rem 0; }
     margin-bottom: 1rem;
     flex: 1;
 }
+/* Preço em linha própria, acima dos botões (evita quebra "R$ / 19,00" e
+   botões estourando a largura do card) */
 .produto-card-footer {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
     margin-top: auto;
 }
 .produto-preco {
@@ -522,8 +524,19 @@ section { padding: 5rem 0; }
     font-size: 1.3rem;
     font-weight: 500;
     color: var(--verde-floresta);
+    white-space: nowrap;
+    line-height: 1.2;
 }
-.produto-actions { display: flex; gap: 0.5rem; }
+.produto-actions { display: flex; gap: 0.5rem; align-items: stretch; }
+.produto-actions .btn-sm { padding-left: 0.75rem; padding-right: 0.75rem; }
+.produto-actions .btn-outline { flex: 1 1 auto; min-width: 0; justify-content: center; text-align: center; white-space: nowrap; }
+.produto-actions .btn-whatsapp { flex: 0 0 auto; }
+/* Celular (cards em 2 colunas estreitas): botões empilhados, largura total */
+@media (max-width: 480px) {
+    .produto-actions { flex-direction: column; gap: 0.4rem; }
+    .produto-actions .btn-outline,
+    .produto-actions .btn-whatsapp { flex: 0 0 auto; width: 100%; }
+}
 
 /* ---- Destaques ---- */
 .section-destaques { background: var(--bege-claro); }

@@ -93,7 +93,10 @@ Caminhos físicos só via constantes de `config/paths.php`: `ROOT, PUBLIC_DIR, A
 | WhatsApp admin | CallMeBot | `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` (.env) |
 | QR Code / gráficos | qrcode.js e chart.js via cdn.jsdelivr.net (liberados no CSP admin) | — |
 
-Variáveis do `.env`: `APP_ENV (production|development), DB_HOST, DB_NAME, DB_USER, DB_PASS, INFINITEPAY_HANDLE, INFINITEPAY_WEBHOOK_SECRET, TOTP_ENCRYPTION_KEY, SESSION_ADMIN_INATIVIDADE, SESSION_ADMIN_ABSOLUTA, CALLMEBOT_PHONE, CALLMEBOT_APIKEY`. Valores de servidor (SetEnv) têm precedência sobre o `.env`.
+Variáveis do `.env`: `APP_ENV (production|development), APP_URL (URL canônica; em produção o padrão é https://irananatural.com.br), DB_HOST, DB_NAME, DB_USER, DB_PASS, INFINITEPAY_HANDLE, INFINITEPAY_WEBHOOK_SECRET, TOTP_ENCRYPTION_KEY, SESSION_ADMIN_INATIVIDADE, SESSION_ADMIN_ABSOLUTA, CALLMEBOT_PHONE, CALLMEBOT_APIKEY`. Valores de servidor (SetEnv) têm precedência sobre o `.env`.
+
+- **URLs**: sempre `APP_URL` (nunca `$_SERVER['HTTP_HOST']`). Domínio canônico `https://irananatural.com.br`; www e http redirecionam 301 em `public/.htaccess` e `public/admin/.htaccess`.
+- **Sitemap**: gerado por `SitemapController` em `/sitemap.xml` (não existe arquivo estático).
 
 ## Segurança — regras inegociáveis
 
