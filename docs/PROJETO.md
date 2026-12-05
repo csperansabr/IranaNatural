@@ -1,7 +1,7 @@
 # Iraná Natural — Documentação Técnica do Projeto
 
-> **Última atualização:** 2026-06-10
-> **Versão do sistema:** 8.0 — Onboarding Seguro via Convite (2FA obrigatório)
+> **Última atualização:** 2026-12-05
+> **Versão do sistema:** 8.1 — Reestruturação de pastas (docroot `public/`)
 > **Status:** Desenvolvimento ativo — pré-deploy de produção
 
 ---
@@ -20,22 +20,12 @@ Permitir que clientes realizem compras online com pagamento via InfinitePay (PIX
 
 ## 3. Arquitetura Atual
 
+MVC artesanal sem framework. Desde a v8.1 só `public/` é servido pela web; o restante do código fica fora do docroot. Na HostGator o domínio aponta para a raiz do projeto e o `.htaccess` da raiz encaminha tudo para `public/`.
+
 ```
-MVC artesanal sem framework
-├── index.php          → Front controller + roteador
-├── app/
-│   ├── Controllers/   → Controladores do site público
-│   ├── Models/        → Modelos com PDO direto
-│   ├── Views/         → Templates PHP puros
-│   ├── Core/          → Router, Session, Database, Mailer, WebhookGuard
-│   └── Services/      → FreteService, MelhorEnvioService
-├── admin/             → Painel administrativo (namespace Admin)
-├── config/            → Configs carregadas por index.php
-├── assets/            → CSS, JS, imagens estáticas
-├── sql/               → Migrations versionadas (migration_vX_Y.sql)
-├── setup/             → Instaladores CLI (bloqueados por .htaccess)
-├── tests/             → Scripts de teste CLI (webhook simulator)
-└── tools/             → Utilitários de desenvolvimento CLI
+public/index.php        → bootstrap/app.php → routes/web.php   → App\Controllers\*
+public/admin/index.php  → bootstrap/app.php → routes/admin.php → Admin\Controllers\* (app/Admin)
+bootstrap/app.php       → config/env.php, config/paths.php, demais configs, autoloader, APP_ENV
 ```
 
 ---
@@ -61,112 +51,45 @@ MVC artesanal sem framework
 
 ```
 IranaNatural/
-├── .env                          # Credenciais locais (NUNCA commitado)
-├── .env.example                  # Template de variáveis de ambiente
-├── .gitignore
-├── .htaccess                     # Roteamento + bloqueio de acesso a arquivos
-├── index.php                     # Front controller / roteador
-├── robots.txt
-├── sitemap.xml
-├── projeto.md                    # Este arquivo
-├── admin/
-│   ├── .htaccess
-│   ├── index.php                 # Front controller do admin
-│   ├── Controllers/
-│   │   ├── AdminController.php   # Base dos controllers admin (auth check)
-│   │   ├── AuthController.php    # Login, logout, recuperação de senha
-│   │   ├── DashboardController.php
-│   │   ├── PedidosAdminController.php
-│   │   ├── VendasController.php
-│   │   ├── ConfiguracoesController.php  # Tokens Melhor Envio no banco
-│   │   ├── ClientesAdminController.php
-│   │   ├── ProdutosAdminController.php
-│   │   ├── EstoqueController.php
-│   │   ├── InsumosController.php
-│   │   ├── ProducaoController.php
-│   │   ├── ComprasController.php
-│   │   ├── ImportacaoController.php
-│   │   ├── BannersController.php
-│   │   ├── CategoriasController.php
-│   │   ├── DepoimentosController.php
-│   │   └── WebhookLogsController.php
-│   └── Views/
+├── .env / .env.example         # Credenciais (raiz, nunca commitado) / template
+├── .env.ftp / .env.ftp.example # Credenciais FTP (gitignored) / template
+├── .htaccess                   # Raiz: encaminha tudo para public/ (docroot HostGator = raiz)
+├── CLAUDE.md  README.md
+├── public/                     # ÚNICO diretório servido
+│   ├── index.php  .htaccess  robots.txt  sitemap.xml
+│   ├── admin/ (index.php, .htaccess)
+│   ├── assets/ (css, js, images)
+│   └── uploads/ (.htaccess sem PHP; imagens existem só no servidor)
+├── bootstrap/app.php           # Bootstrap único (site, admin e CLI)
+├── config/                     # env.php, paths.php, database.php, app.php, payment.php, frete.php
+├── routes/                     # web.php (site) e admin.php (painel)
 ├── app/
-│   ├── Controllers/              # Site público
-│   ├── Core/
-│   │   ├── Database.php          # PDO Singleton
-│   │   ├── Router.php
-│   │   ├── Session.php           # CSRF tokens, flash messages
-│   │   ├── Mailer.php            # E-mails HTML transacionais
-│   │   ├── InfinitePayProvider.php
-│   │   ├── WebhookGuard.php      # Rate limit + validação de secret
-│   │   ├── Controller.php
-│   │   ├── Model.php
-│   │   ├── Helper.php
-│   │   ├── CsvParser.php
-│   │   └── XlsxParser.php
-│   ├── Models/
-│   │   ├── Pedido.php            # Criação, status, ciclo completo
-│   │   ├── Venda.php             # Registra venda + estoque + movimentações
-│   │   ├── Carrinho.php
-│   │   ├── Cliente.php
-│   │   ├── Usuario.php           # Admin users (bcrypt)
-│   │   ├── Produto.php
-│   │   ├── EmailLog.php
-│   │   └── ...
-│   ├── Services/
-│   │   ├── FreteService.php      # Orquestra Melhor Envio + opções locais
-│   │   └── MelhorEnvioService.php
-│   └── Views/
-├── assets/
-│   ├── css/style.css
-│   ├── css/admin.css
-│   ├── js/main.js
-│   ├── js/masks.js
-│   └── images/
-├── config/
-│   ├── app.php                   # APP_URL dinâmico, constantes globais
-│   ├── database.php              # Lê DB_* do .env
-│   ├── env.php                   # Loader do .env
-│   ├── frete.php                 # Opções locais de entrega
-│   └── payment.php               # InfinitePay (lê secret do .env)
-├── sql/
-│   ├── schema.sql                # Esquema completo
-│   ├── seed.sql                  # Dados iniciais de demonstração
-│   ├── produtos.sql              # Catálogo de produtos de referência
-│   ├── migration_v1_1.sql ... migration_v6_3_separando.sql
-│   ├── migration_v6_4_senha_cliente.sql   # ADD COLUMN senha_alterada_em em clientes
-│   └── setup_inicial.sql
-├── setup/
-│   ├── .htaccess                 # Deny from all — bloqueia acesso web
-│   ├── install.php
-│   ├── migrate_v1_1.php
-│   ├── migrate_v1_2.php
-│   ├── setup_inicial.php
-│   └── importar-insumos/         # Importador CLI de insumos via CSV
-├── tests/
-│   ├── simular_webhook.php       # Simulador de webhooks InfinitePay (CLI)
-│   ├── opcache_reset.php
-│   └── test_log_direto.php
-├── tools/
-│   └── gerar-webhook-secret.php  # Gerador CLI de webhook secret seguro
-├── scripts/                      # Scripts de deploy FTP (gitignored, nunca vão ao servidor)
-│   ├── ftp-sync.ps1              # Sincroniza local→servidor (suporta -DryRun, -Delete)
-│   ├── ftp-list.ps1              # Lista diretório remoto
-│   └── ftp-delete.ps1            # Deleta arquivo remoto (com guard para uploads/)
-├── skills/                       # Skills do Claude Code (gitignored, nunca vão ao servidor)
-│   └── FTP_DEPLOY.md             # Documentação do deploy FTP
-├── .env.ftp                      # Credenciais FTP reais (gitignored — nunca commitar)
-├── .env.ftp.example              # Template de credenciais FTP
-└── uploads/
-    └── temp/.htaccess            # Deny from all para temp
+│   ├── Core/ Controllers/ Models/ Services/ Views/
+│   └── Admin/ (Controllers/, Views/)   # namespace Admin\Controllers
+├── storage/                    # gitignored, criado em runtime: logs/, tmp/, ratelimit/
+├── database/
+│   ├── schema.sql
+│   ├── migrations/             # migration_vX_Y_descricao.sql
+│   ├── seeds/                  # seed.sql, produtos.sql, setup_inicial.sql
+│   ├── scripts/                # manutenção (limpar_pedidos_nao_pagos.sql, check_email_logs.sql)
+│   └── dumps/                  # gitignored
+├── scripts/
+│   ├── dev/                    # simular_webhook, testes InfinitePay, gerar-webhook-secret, opcache_reset
+│   ├── setup/                  # instaladores de uso único (gitignored)
+│   └── deploy/                 # ftp-sync/list/delete.ps1 (gitignored)
+└── docs/
+    ├── PROJETO.md              # Este arquivo
+    ├── deploy-reestruturacao.md  plano-reestruturacao.md
+    └── interno/                # Padrões de segurança e deploy (ex-skills/, gitignored)
 ```
+
+Todos os caminhos físicos são constantes de `config/paths.php` (`PUBLIC_DIR`, `APP_VIEWS_DIR`, `ADMIN_VIEWS_DIR`, `LOG_DIR`, `TMP_DIR`, `RATELIMIT_DIR`…).
 
 ---
 
 ## 5.1 Deploy e Sincronização FTP
 
-Sincronização local → servidor HostGator via WinSCP CLI. Scripts em `scripts/` (gitignored).
+Sincronização local → servidor HostGator via WinSCP CLI. Scripts em `scripts/deploy/` (gitignored).
 
 ### Configuração inicial
 
@@ -185,19 +108,19 @@ WINSCP_EXE=C:\Users\cleiton.speransa\AppData\Local\Programs\WinSCP\WinSCP.com
 
 ```powershell
 # Simular sem alterar nada (sempre rodar antes do primeiro deploy)
-.\scripts\ftp-sync.ps1 -DryRun
+.\scripts\deploy\ftp-sync.ps1 -DryRun
 
 # Enviar apenas arquivos novos/modificados
-.\scripts\ftp-sync.ps1
+.\scripts\deploy\ftp-sync.ps1
 
 # Enviar + remover arquivos remotos órfãos (uploads/ sempre protegida)
-.\scripts\ftp-sync.ps1 -Delete
+.\scripts\deploy\ftp-sync.ps1 -Delete
 
 # Listar diretório remoto
-.\scripts\ftp-list.ps1 /irananatural.com.br/uploads/
+.\scripts\deploy\ftp-list.ps1 /irananatural.com.br/uploads/
 
 # Deletar arquivo remoto com confirmação (bloqueado para uploads/)
-.\scripts\ftp-delete.ps1 -RemotePath "/irananatural.com.br/arquivo.php"
+.\scripts\deploy\ftp-delete.ps1 -RemotePath "/irananatural.com.br/arquivo.php"
 ```
 
 ### O que é excluído do deploy
@@ -803,7 +726,7 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 ## 20. Checklist Pré-Deploy (Produção)
 
 - [ ] Criar `.env.ftp` a partir de `.env.ftp.example` com credenciais FTP do HostGator
-- [ ] Simular deploy e revisar lista: `.\scripts\ftp-sync.ps1 -DryRun`
+- [ ] Simular deploy e revisar lista: `.\scripts\deploy\ftp-sync.ps1 -DryRun`
 - [ ] Criar `.env` no servidor com credenciais de produção (HostGator)
 - [ ] Rodar migrations pendentes em ordem: `migration_v6_1_email.sql`, `v6_2_historico.sql`, `v6_3_separando.sql`, `v6_4_senha_cliente.sql`, `v6_7_handle_pagamento.sql`
 - [ ] Cadastrar tokens Melhor Envio de produção em `/admin/configuracoes`
@@ -817,7 +740,7 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 - [ ] Verificar permissões de pastas: `uploads/` precisa de escrita
 - [ ] Bloquear `tests/` por `.htaccess` em produção
 - [ ] Remover ou bloquear acesso a `tools/` em produção
-- [ ] Sincronizar arquivos para produção: `.\scripts\ftp-sync.ps1`
+- [ ] Sincronizar arquivos para produção: `.\scripts\deploy\ftp-sync.ps1`
 - [ ] Confirmar que `uploads/` remota está intacta após o deploy
 - [ ] Testar fluxo completo de compra em produção com valor mínimo
 - [ ] Confirmar que webhook responde 200 OK com body `{"ok":true}`
@@ -1184,3 +1107,25 @@ Usuário clica no link:
 ---
 
 *Documento atualizado em 2026-06-10 — versao 8.0: Onboarding Seguro via Convite + 2FA Obrigatorio.*
+
+---
+
+## Sprint v8.1 — Reestruturação de Pastas (2026-12-05)
+
+### Objetivo
+Tirar código, configuração, logs e SQL do docroot e organizar o projeto em padrão PHP moderno, sem alterar URLs, banco ou comportamento.
+
+### Mudanças
+| Fase | Alteração |
+|---|---|
+| 0 | `display_errors` controlado por `APP_ENV` (antes forçado em 1 no admin); `.env.example` com `APP_ENV` e `TOTP_ENCRYPTION_KEY`; caminho do `setup_inicial.sql` corrigido; `tests/` excluído do deploy |
+| 1 | `bootstrap/app.php` único (antes duplicado em 2 front controllers); `config/paths.php`; logs em `storage/logs`, rate limit em `storage/ratelimit` (antes `sys_get_temp_dir()`), temporários de importação em `storage/tmp`; rotas extraídas para `routes/` |
+| 2 | Docroot `public/`; `admin/Controllers|Views` → `app/Admin/`; `.htaccess` da raiz encaminhando para `public/`; `public/uploads/.htaccess` versionado |
+| 3 | `sql/` → `database/`; `setup/`, `tests/`, `tools/`, `scripts/` → `scripts/{setup,dev,deploy}`; `PROJETO.md` e `skills/` → `docs/` |
+
+### Validação
+- Smoke test automatizado (Apache 2.4 + mod_rewrite + MariaDB) comparando versão antiga x nova, com docroot na raiz (layout HostGator) e em `public/`: 19 páginas públicas e de admin com respostas idênticas, login admin, frete, webhook rejeitando secret inválido, imagens de `/uploads/`.
+- Bloqueios novos: `/app/...`, `/admin/Controllers/...`, `/app/Views/...` (antes executáveis via URL) agora retornam 404.
+
+### Deploy e rollback
+Ver `docs/deploy-reestruturacao.md`. Banco de dados não muda.

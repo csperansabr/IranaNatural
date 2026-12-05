@@ -1,6 +1,6 @@
 # Plano de Reestruturação de Pastas — Iraná Natural
 
-> Status: **PROPOSTA — aguardando aprovação do Cleiton**. Nenhum arquivo de código foi movido.
+> Status: **EXECUTADO em 2026-12-05** na branch `refactor/estrutura-pastas` (aprovado pelo Cleiton). Publicação: `docs/deploy-reestruturacao.md`.
 > Data: 2026-12-05 · Base analisada: cópia do projeto na pasta compartilhada (sem arquivos ocultos: `.htaccess`, `.env.example`, `.gitignore` e `.git/` não vieram na cópia).
 
 ## 1. Diagnóstico
