@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
 
 define('ROOT', dirname(__DIR__));
 
@@ -11,6 +9,12 @@ require_once ROOT . '/config/database.php';
 require_once ROOT . '/config/app.php';
 require_once ROOT . '/config/payment.php';
 require_once ROOT . '/config/frete.php';
+
+// Exibição de erros controlada por APP_ENV (.env). Produção nunca exibe.
+error_reporting(E_ALL);
+ini_set('log_errors', '1');
+ini_set('display_errors', env('APP_ENV', 'production') === 'production' ? '0' : '1');
+
 
 // Autoloader PSR-4 para App\Core, App\Models e Admin\Controllers
 spl_autoload_register(function (string $class): void {
