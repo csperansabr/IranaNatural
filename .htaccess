@@ -1,59 +1,33 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Iraná Natural — .htaccess da RAIZ do projeto
+#
+# Na HostGator o domínio aponta para /irananatural.com.br (raiz do projeto).
+# Este arquivo encaminha toda requisição para public/ e impede que qualquer
+# outra pasta (app/, config/, storage/, database/...) seja servida.
+#
+# Se um dia o docroot do domínio for alterado no cPanel para
+# /irananatural.com.br/public, este arquivo deixa de ser usado.
+# ─────────────────────────────────────────────────────────────────────────────
+
 Options -Indexes
 RewriteEngine On
-RewriteBase /
 
-# ── Proteção de arquivos sensíveis ────────────────────────────────────────────
-<FilesMatch "^\.env(\..*)?$">
-    Order allow,deny
-    Deny from all
-</FilesMatch>
-<FilesMatch "\.(log|sql|md|gitignore|lock|ini|sh|bak|dump|pem|key|crt|p12|pfx)$">
+# Nunca servir arquivos ocultos/sensíveis mesmo que a regra abaixo falhe
+<FilesMatch "^\.(env|git|ht)|\.(env|log|sql|md|ini|sh|bak|dump|pem|key|ps1)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
 
-# Bloqueia acesso HTTP a diretórios de desenvolvimento
-<IfModule mod_rewrite.c>
-    RewriteRule ^(app|bootstrap|config|routes|storage|logs|sql|database|docs|tests|tools|setup|skills|scripts|memory)(/|$) - [F,L]
-    RewriteRule ^admin/(Controllers|Views)(/|$) - [F,L]
-</IfModule>
+# Validação de SSL do cPanel (AutoSSL/Let's Encrypt) continua na raiz
+RewriteRule ^\.well-known/ - [L]
 
-# ── HTTPS obrigatório ─────────────────────────────────────────────────────────
-# Força HTTPS em produção (HostGator). Em dev local (Laragon sem HTTPS), mantenha
-# estas regras ativas — elas não interferem em localhost sem HTTPS.
-RewriteCond %{HTTPS} off
-RewriteCond %{HTTP_HOST} !^localhost$ [NC]
-RewriteCond %{HTTP_HOST} !^127\.0\.0\.1$ [NC]
-RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# Acesso direto a /public/... é bloqueado (evita URLs duplicadas)
+RewriteCond %{THE_REQUEST} ^[A-Z]+\s/public(/|\s|\?) [NC]
+RewriteRule ^ - [F,L]
 
-# ── Headers de segurança HTTP ─────────────────────────────────────────────────
-# Complementam os headers enviados via PHP (SecurityHeaders.php).
-# mod_headers é comum em HostGator cPanel.
-<IfModule mod_headers.c>
-    # Remove versão do servidor (information disclosure)
-    Header unset X-Powered-By
-    Header always unset X-Powered-By
+# /admin sem barra → /admin/ (evita o redirect automático expor /public/admin/)
+RewriteRule ^admin$ /admin/ [R=301,L]
 
-    # Previne MIME sniffing
-    Header always set X-Content-Type-Options "nosniff"
-
-    # Proteção contra clickjacking
-    Header always set X-Frame-Options "SAMEORIGIN"
-
-    # Política de referrer segura
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-
-    # Restrição de APIs do browser
-    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-
-    # HSTS — ativo em HTTPS (evita downgrade attacks)
-    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
-</IfModule>
-
-# ── Roteamento ────────────────────────────────────────────────────────────────
-# Allow real files and dirs
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-
-# Route everything through front controller
-RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+# Tudo vai para public/ (as regras de public/.htaccess assumem daí em diante)
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ public/$1 [L]

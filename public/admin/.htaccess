@@ -1,6 +1,5 @@
 Options -Indexes
 RewriteEngine On
-RewriteBase /admin/
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

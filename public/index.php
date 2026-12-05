@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Front controller do site público.
-define('ROOT', __DIR__);
+define('ROOT', dirname(__DIR__));
 
 require_once ROOT . '/bootstrap/app.php';
 

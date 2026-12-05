@@ -1,0 +1,30 @@
+# Prevent PHP (and other scripting languages) from executing in the uploads directory.
+# This is a defense-in-depth measure: even if a malicious file bypasses upload
+# validation, it cannot be executed via HTTP.
+
+Options -Indexes -ExecCGI
+
+# Block execution of server-side scripts
+<FilesMatch "\.(php|php3|php4|php5|php7|phtml|phar|pl|py|rb|sh|cgi|asp|aspx|jsp|cfm)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Disable PHP engine for this directory tree
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# Force download for potentially dangerous file types (no execution, no rendering)
+<IfModule mod_headers.c>
+    <FilesMatch "\.(swf|svg|svgz|xml|xhtml|html|htm)$">
+        Header set Content-Disposition "attachment"
+        Header set X-Content-Type-Options "nosniff"
+    </FilesMatch>
+</IfModule>

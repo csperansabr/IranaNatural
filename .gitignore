@@ -37,7 +37,11 @@ php_errorlog
 # UPLOADS / GENERATED FILES
 #################################################
 
-uploads/
+/uploads/
+public/uploads/*
+
+!public/uploads/.htaccess
+
 tmp/
 temp/
 
