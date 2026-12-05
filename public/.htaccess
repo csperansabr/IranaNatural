@@ -18,13 +18,21 @@ RewriteRule ^ - [F,L]
 
 # Apenas public/ é servido: app/, config/, storage/ etc. ficam fora do docroot.
 
+# ── Domínio canônico: www → sem www, sempre em HTTPS (301) ───────────────────
+# Usa %{THE_REQUEST} (URI original) e não %{REQUEST_URI}: quando o docroot é a
+# raiz do projeto, REQUEST_URI aqui já vem reescrito como /public/...
+RewriteCond %{HTTP_HOST} ^www\.(irananatural\.com\.br)$ [NC]
+RewriteCond %1::%{THE_REQUEST} ^(.+)::\S+\s([^?\s]*)
+RewriteRule ^ https://%1%2 [L,R=301,NE]
+
 # ── HTTPS obrigatório ─────────────────────────────────────────────────────────
 # Força HTTPS em produção (HostGator). Em dev local (Laragon sem HTTPS), mantenha
 # estas regras ativas — elas não interferem em localhost sem HTTPS.
 RewriteCond %{HTTPS} off
 RewriteCond %{HTTP_HOST} !^localhost$ [NC]
 RewriteCond %{HTTP_HOST} !^127\.0\.0\.1$ [NC]
-RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteCond %{THE_REQUEST} ^\S+\s([^?\s]*)
+RewriteRule ^ https://%{HTTP_HOST}%1 [L,R=301,NE]
 
 # ── Headers de segurança HTTP ─────────────────────────────────────────────────
 # Complementam os headers enviados via PHP (SecurityHeaders.php).

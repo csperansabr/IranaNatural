@@ -20,6 +20,7 @@ $router->get('politica-privacidade',  'PoliticaPrivacidadeController', 'index');
 $router->get('envio',                 'EnvioController',       'index');
 $router->get('pagamento',             'PagamentoController',   'index');
 $router->get('garantia',              'GarantiaController',    'index');
+$router->get('sitemap.xml',           'SitemapController',     'index');
 $router->get('trocas',                 'TrocasController',      'index');
 
 // ── Módulo de Clientes ──────────────────────────────────────────

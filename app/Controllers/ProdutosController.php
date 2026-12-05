@@ -59,7 +59,7 @@ class ProdutosController extends Controller
         $imagemUrl = !empty($imagens) ? Helper::upload($imagens[0]['caminho']) : APP_URL . '/assets/images/og-default.jpg';
 
         $meta = [
-            'title'       => ($produto['seo_titulo'] ?: $produto['nome']) . ' — ' . APP_NAME,
+            'title'       => self::tituloComMarca($produto['seo_titulo'] ?: $produto['nome']),
             'description' => $produto['seo_descricao'] ?: ($produto['descricao_curta'] ?: APP_SLOGAN),
             'url'         => APP_URL . '/produtos/' . $catSlug . '/' . $slug,
             'image'       => $imagemUrl,
@@ -85,5 +85,18 @@ class ProdutosController extends Controller
         ];
 
         $this->render('produtos/show', compact('produto', 'imagens', 'relacionados', 'meta'));
+    }
+
+    /**
+     * Acrescenta " — Iraná Natural" ao título, exceto quando o título SEO
+     * cadastrado já contém a marca (evita "... | Iraná Natural — Iraná Natural").
+     */
+    private static function tituloComMarca(string $titulo): string
+    {
+        $titulo = trim($titulo);
+        if (mb_stripos($titulo, APP_NAME) !== false) {
+            return $titulo;
+        }
+        return $titulo . ' — ' . APP_NAME;
     }
 }

@@ -1,14 +1,25 @@
 <?php
 define('APP_NAME',       'Iraná Natural');
 
-// Auto-detect URL from current request (works in dev and production)
-if (isset($_SERVER['HTTP_HOST'])) {
-    $__scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    define('APP_URL', $__scheme . '://' . $_SERVER['HTTP_HOST']);
-    unset($__scheme);
-} else {
-    define('APP_URL', 'https://irananatural.com.br');
-}
+// URL canônica do site. NUNCA derivar do cabeçalho Host em produção:
+// isso gera conteúdo duplicado (www x sem www) e permite Host header injection
+// em links de e-mail (recuperação de senha, convites).
+//   - APP_URL no .env tem prioridade (ex.: http://irananatural.test no Laragon)
+//   - Sem APP_URL: produção usa o domínio oficial; dev detecta pelo Host
+define('APP_URL_PRODUCAO', 'https://irananatural.com.br');
+(function (): void {
+    $url = rtrim((string) env('APP_URL', ''), '/');
+    if ($url === '') {
+        $emProducao = env('APP_ENV', 'production') === 'production';
+        if ($emProducao || !isset($_SERVER['HTTP_HOST'])) {
+            $url = APP_URL_PRODUCAO;
+        } else {
+            $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+            $url   = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
+        }
+    }
+    define('APP_URL', $url);
+})();
 define('APP_SLOGAN',     'Natureza em cada detalhe');
 define('WHATSAPP',       '5551992296036');
 define('WHATSAPP_MSG',   'Olá! Gostaria de saber mais sobre os produtos da Iraná Natural.');

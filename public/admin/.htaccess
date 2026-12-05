@@ -1,6 +1,18 @@
 Options -Indexes
 RewriteEngine On
 
+# Mesmas regras de domínio canônico e HTTPS de public/.htaccess (um .htaccess
+# com RewriteEngine próprio não herda as regras da pasta-pai).
+RewriteCond %{HTTP_HOST} ^www\.(irananatural\.com\.br)$ [NC]
+RewriteCond %1::%{THE_REQUEST} ^(.+)::\S+\s([^?\s]*)
+RewriteRule ^ https://%1%2 [L,R=301,NE]
+
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} !^localhost$ [NC]
+RewriteCond %{HTTP_HOST} !^127\.0\.0\.1$ [NC]
+RewriteCond %{THE_REQUEST} ^\S+\s([^?\s]*)
+RewriteRule ^ https://%{HTTP_HOST}%1 [L,R=301,NE]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
