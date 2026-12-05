@@ -3,7 +3,7 @@
  * Gera um webhook secret criptograficamente seguro (256 bits de entropia).
  *
  * Uso:
- *   php tools/gerar-webhook-secret.php
+ *   php scripts/dev/gerar-webhook-secret.php
  *
  * Depois:
  *   1. Copie o valor gerado para INFINITEPAY_WEBHOOK_SECRET no seu .env

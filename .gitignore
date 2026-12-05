@@ -64,32 +64,32 @@ sessions/
 *.dump
 *.bak
 
-# Permite migrations e esquema versionados em sql/
-!sql/
-!sql/migration_*.sql
-!sql/schema.sql
-!sql/seed.sql
-!sql/produtos.sql
-!sql/setup_inicial.sql
+# Versionados: database/schema.sql, database/migrations, database/seeds, database/scripts
+!database/
+!database/schema.sql
+!database/migrations/
+!database/migrations/*.sql
+!database/seeds/
+!database/seeds/*.sql
+!database/scripts/
+!database/scripts/*.sql
 
-# Bloqueia dumps completos (expõem IP de servidor, dados reais)
-sql/SiteIrana_*.sql
-sql/*_HostGator.sql
-sql/*_Localhost.sql
-sql/*_Backup.sql
-sql/*_backup.sql
+# Dumps completos de ambiente (expõem IP de servidor, dados reais) — NUNCA versionar
+database/dumps/
+*_HostGator.sql
+*_Localhost.sql
+*_Backup.sql
+*_backup.sql
+SiteIrana_*.sql
 
 # Relatórios de comparação de banco (expõem estrutura interna)
-sql/*.html
-database/
+database/**/*.html
 
 #################################################
 # SETUP / INSTALADORES
 #################################################
 
-setup/
-setup_inicial.php
-install.php
+scripts/setup/
 
 #################################################
 # TESTS / COVERAGE
@@ -136,8 +136,8 @@ desktop.ini
 
 .claude/
 .cursor/
-skills/
-scripts/
+docs/interno/
+scripts/deploy/
 .env.ftp
 .env.ftp.*
 !.env.ftp.example

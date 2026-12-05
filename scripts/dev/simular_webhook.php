@@ -3,7 +3,7 @@
  * Simulador de Webhook InfinitePay — uso exclusivo em desenvolvimento local.
  *
  * Execução:
- *   php tests/simular_webhook.php [order_nsu] [cenario] [base_url]
+ *   php scripts/dev/simular_webhook.php [order_nsu] [cenario] [base_url]
  *
  * Cenários disponíveis:
  *   aprovado   (padrão) — pagamento aprovado, sem campo "status"
@@ -15,16 +15,16 @@
  *   duplicado  — repete o mesmo transaction_nsu (deve retornar "Already processed")
  *
  * Exemplos:
- *   php tests/simular_webhook.php IRA-20260508-97E95
- *   php tests/simular_webhook.php IRA-20260508-97E95 pix
- *   php tests/simular_webhook.php IRA-20260508-97E95 recusado
- *   php tests/simular_webhook.php IRA-20260508-97E95 aprovado https://irananatural.test
+ *   php scripts/dev/simular_webhook.php IRA-20260508-97E95
+ *   php scripts/dev/simular_webhook.php IRA-20260508-97E95 pix
+ *   php scripts/dev/simular_webhook.php IRA-20260508-97E95 recusado
+ *   php scripts/dev/simular_webhook.php IRA-20260508-97E95 aprovado https://irananatural.test
  *
  * Nota: em ambiente CLI o APP_URL cai para o fallback de produção.
  * Use o 3º argumento para forçar a URL local (padrão: https://irananatural.test).
  */
 
-define('ROOT', dirname(__DIR__));
+define('ROOT', dirname(__DIR__, 2));
 
 // Força o host local antes de carregar config/app.php, para que APP_URL
 // não caia no fallback de produção (https://irananatural.com.br) ao rodar via CLI.

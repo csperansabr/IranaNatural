@@ -20,7 +20,7 @@ echo "Data/hora: " . date('d/m/Y H:i:s T') . "\n";
 echo "=================================================================\n\n";
 
 // ── Detecção de ROOT ─────────────────────────────────────────────────────────
-$possiveisRoot = [__DIR__, dirname(__DIR__)];
+$possiveisRoot = [dirname(__DIR__, 2), __DIR__, dirname(__DIR__)];
 $ROOT = null;
 foreach ($possiveisRoot as $c) {
     if (file_exists($c . '/config/env.php')) { $ROOT = $c; break; }
@@ -172,7 +172,7 @@ echo "\n";
 
 // ── 5. infinitepay.log completo (todas as linhas) ─────────────────────────────
 echo "── 5. INFINITEPAY.LOG COMPLETO ───────────────────────────────────\n";
-$ipLog = ROOT . '/logs/infinitepay.log';
+$ipLog = ROOT . '/storage/logs/infinitepay.log';
 if (file_exists($ipLog)) {
     $lines = file($ipLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     echo "Total de entradas: " . count($lines) . "\n";

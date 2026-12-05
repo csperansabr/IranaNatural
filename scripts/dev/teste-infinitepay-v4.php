@@ -20,7 +20,7 @@ echo "=================================================================\n\n";
 
 // ── ROOT detection ────────────────────────────────────────────────────────────
 $ROOT = null;
-foreach ([__DIR__, dirname(__DIR__)] as $c) {
+foreach ([dirname(__DIR__, 2), __DIR__, dirname(__DIR__)] as $c) {
     if (file_exists($c . '/config/env.php')) { $ROOT = $c; break; }
 }
 if (!$ROOT) { echo "ERRO FATAL: config/env.php não encontrado.\n"; exit(1); }
@@ -194,7 +194,7 @@ echo "\n";
 // SEÇÃO 4: infinitepay.log — últimas entradas (foco nas mais recentes)
 // ─────────────────────────────────────────────────────────────────────────────
 echo "── 4. INFINITEPAY.LOG (últimas 5 entradas) ─────────────────────────\n";
-$ipLog = ROOT . '/logs/infinitepay.log';
+$ipLog = ROOT . '/storage/logs/infinitepay.log';
 if (!file_exists($ipLog)) {
     echo "  Não encontrado.\n";
 } else {
@@ -223,7 +223,7 @@ $errorLogPath = ini_get('error_log');
 echo "  Caminho: " . ($errorLogPath ?: '(não configurado — usando default do servidor)') . "\n\n";
 
 $searched = false;
-foreach ([$errorLogPath, ROOT . '/logs/php_errors.log', '/var/log/php_errors.log', ROOT . '/php_errors.log'] as $logPath) {
+foreach ([$errorLogPath, ROOT . '/storage/logs/php_errors.log', '/var/log/php_errors.log', ROOT . '/php_errors.log'] as $logPath) {
     if (!$logPath || !file_exists($logPath) || !is_readable($logPath)) continue;
     $lines = file($logPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     // Filtrar apenas linhas relevantes ao checkout/pagamento/infinitepay
@@ -244,7 +244,7 @@ foreach ([$errorLogPath, ROOT . '/logs/php_errors.log', '/var/log/php_errors.log
 }
 if (!$searched) {
     echo "  Nenhum error_log encontrado nos caminhos padrão.\n";
-    echo "  Tente verificar manualmente no cPanel > Errors ou FTP: " . ROOT . "/logs/\n";
+    echo "  Tente verificar manualmente no cPanel > Errors ou FTP: " . ROOT . "/storage/logs/\n";
 }
 echo "\n";
 

@@ -9,7 +9,7 @@
  *   https://seu-dominio.com.br/webhook/infinitepay/{INFINITEPAY_WEBHOOK_SECRET}
  *
  * To generate a secure secret:
- *   php tools/gerar-webhook-secret.php
+ *   php scripts/dev/gerar-webhook-secret.php
  */
 
 // InfiniteTag without the "$" symbol (e.g. "$irananatural" → "irananatural")

@@ -20,7 +20,7 @@ echo "=================================================================\n\n";
 
 // ── ROOT detection ────────────────────────────────────────────────────────────
 $ROOT = null;
-foreach ([__DIR__, dirname(__DIR__)] as $c) {
+foreach ([dirname(__DIR__, 2), __DIR__, dirname(__DIR__)] as $c) {
     if (file_exists($c . '/config/env.php')) { $ROOT = $c; break; }
 }
 if (!$ROOT) { echo "ERRO FATAL: config/env.php não encontrado.\n"; exit(1); }
@@ -84,7 +84,7 @@ echo "\n";
 // SEÇÃO 2: webhook_security.log — tentativas rejeitadas na porta de segurança
 // ─────────────────────────────────────────────────────────────────────────────
 echo "── 2. WEBHOOK_SECURITY.LOG ────────────────────────────────────────\n";
-$secLog = ROOT . '/logs/webhook_security.log';
+$secLog = ROOT . '/storage/logs/webhook_security.log';
 if (!file_exists($secLog)) {
     echo "Arquivo não encontrado — nenhuma tentativa inválida registrada.\n";
 } else {
@@ -180,7 +180,7 @@ try {
 // SEÇÃO 5: infinitepay.log — histórico de todas as chamadas à API
 // ─────────────────────────────────────────────────────────────────────────────
 echo "── 5. INFINITEPAY.LOG (todas as entradas) ─────────────────────────\n";
-$ipLog = ROOT . '/logs/infinitepay.log';
+$ipLog = ROOT . '/storage/logs/infinitepay.log';
 if (!file_exists($ipLog)) {
     echo "Não encontrado.\n";
 } else {

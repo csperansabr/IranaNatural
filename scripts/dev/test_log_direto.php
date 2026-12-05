@@ -1,5 +1,5 @@
 <?php
-define('ROOT', dirname(__DIR__));
+define('ROOT', dirname(__DIR__, 2));
 require_once ROOT . '/bootstrap/app.php';
 
 $rawBody = '{"order_nsu":"IRA-TEST-CLI-DIRETO","paid_amount":1000,"installments":1,"capture_method":"credit_card","receipt_url":"https://comprovante.test/cli","transaction_nsu":"CLI-TEST-NSU-DIRETO","items":[]}';
