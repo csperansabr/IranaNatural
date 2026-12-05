@@ -32,7 +32,8 @@
 1. Simular: `.\scripts\deploy\ftp-sync.ps1 -DryRun` e revisar a lista (não deve aparecer `database/`, `docs/`, `scripts/`, `storage/`, `.env`).
 2. Enviar: `.\scripts\deploy\ftp-sync.ps1` (sem `-Delete`).
 3. **Imediatamente**, no Gerenciador de Arquivos do cPanel: abrir `/irananatural.com.br/uploads/`, selecionar `produtos`, `banners`, `depoimentos` → **Mover** para `/irananatural.com.br/public/uploads/`. (Mover, não copiar e apagar.)
-4. Conferir que `storage/` foi criado na raiz após o primeiro acesso (o PHP cria `storage/logs`, `storage/tmp`, `storage/ratelimit`). Se não criar, criar manualmente com permissão 755.
+4. Cloudflare → Caching → **Purge Everything** (o site passa pelo Cloudflare).
+5. Conferir que `storage/` foi criado na raiz após o primeiro acesso (o PHP cria `storage/logs`, `storage/tmp`, `storage/ratelimit`). Se não criar, criar manualmente com permissão 755.
 
 ## 4. Validação em produção
 
