@@ -207,6 +207,11 @@ $servicosAtivos = array_filter(array_map('intval', explode(',', $config['frete_s
         <p style="font-size:0.9rem;color:#555;margin-top:0">
             Configuração lida do arquivo <code>.env</code> (variáveis <code>MAIL_*</code>). A senha nunca é exibida.
         </p>
+        <?php if (!empty($flashEmail['msg'])): ?>
+        <div class="adm-alert adm-alert--<?= ($flashEmail['type'] ?? '') === 'success' ? 'success' : 'error' ?>" role="status">
+            <?= htmlspecialchars((string) $flashEmail['msg'], ENT_QUOTES, 'UTF-8') ?>
+        </div>
+        <?php endif; ?>
         <table style="font-size:0.9rem;border-collapse:collapse;margin-bottom:1rem">
             <?php
             $linhasMail = [
@@ -225,7 +230,7 @@ $servicosAtivos = array_filter(array_map('intval', explode(',', $config['frete_s
             <?php endforeach; ?>
         </table>
         <?php if (($user['perfil'] ?? '') === 'SUPER_ADMIN'): ?>
-        <form method="POST" action="/admin/configuracoes/testar-email" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end">
+        <form method="POST" action="/admin/configuracoes/testar-email" onsubmit="var b=this.querySelector('button[type=submit]');b.disabled=true;b.textContent='Enviando...';" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end">
             <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
             <div class="adm-form-group" style="flex:1;min-width:240px;margin:0">
                 <label for="destino">Enviar teste para</label>

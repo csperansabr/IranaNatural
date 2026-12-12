@@ -30,7 +30,13 @@ class ConfiguracoesController extends AdminController
             'fallback'   => MAIL_FALLBACK_MAIL,
         ];
         $csrf = Session::csrfToken();
-        $this->render('configuracoes/index', compact('config', 'flash', 'user', 'mail', 'csrf'));
+        // Resultado do teste de e-mail: exibido dentro do card #email (o redirect
+        // rola a página até o card, e o flash do topo ficaria fora da vista).
+        $flashEmail = [
+            'type' => Session::flash('email_teste_tipo'),
+            'msg'  => Session::flash('email_teste_msg'),
+        ];
+        $this->render('configuracoes/index', compact('config', 'flash', 'user', 'mail', 'csrf', 'flashEmail'));
     }
 
     private function salvar(): void
@@ -96,7 +102,7 @@ class ConfiguracoesController extends AdminController
         $this->requireSuperAdmin();
 
         if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
-            $this->flash('error', 'Sessão expirada. Recarregue a página e tente novamente.');
+            $this->flashEmail('error', 'Sessão expirada. Recarregue a página e tente novamente.');
             header('Location: /admin/configuracoes#email');
             exit;
         }
@@ -104,7 +110,7 @@ class ConfiguracoesController extends AdminController
         $user    = $this->currentUser();
         $chaveRl = 'admin_' . (int) ($user['id'] ?? 0);
         if (!RateLimit::allow('teste_email', $chaveRl, 5, 3600)) {
-            $this->flash('error', 'Limite de 5 testes por hora atingido. Tente mais tarde.');
+            $this->flashEmail('error', 'Limite de 5 testes por hora atingido. Tente mais tarde.');
             header('Location: /admin/configuracoes#email');
             exit;
         }
@@ -112,7 +118,7 @@ class ConfiguracoesController extends AdminController
 
         $destino = trim($_POST['destino'] ?? '') ?: (string) ($user['email'] ?? '');
         if (!filter_var($destino, FILTER_VALIDATE_EMAIL)) {
-            $this->flash('error', 'Informe um e-mail de destino válido.');
+            $this->flashEmail('error', 'Informe um e-mail de destino válido.');
             header('Location: /admin/configuracoes#email');
             exit;
         }
@@ -139,12 +145,19 @@ class ConfiguracoesController extends AdminController
         if ($ok) {
             $msg = "E-mail de teste aceito pelo servidor (driver " . MAIL_DRIVER . "). Confira a caixa de entrada e o spam de {$destino}.";
             if ($erro !== '') $msg .= ' Aviso: ' . $erro;
-            $this->flash('success', $msg);
+            $this->flashEmail('success', $msg);
         } else {
-            $this->flash('error', 'Falha no envio: ' . ($erro !== '' ? $erro : 'erro desconhecido'));
+            $this->flashEmail('error', 'Falha no envio: ' . ($erro !== '' ? $erro : 'erro desconhecido'));
         }
         header('Location: /admin/configuracoes#email');
         exit;
+    }
+
+    /** Flash próprio do card de e-mail (lido em index() e exibido dentro do card). */
+    private function flashEmail(string $tipo, string $msg): void
+    {
+        Session::flash('email_teste_tipo', $tipo);
+        Session::flash('email_teste_msg', $msg);
     }
 
     /** Formata string de 8 dígitos como XXXXX-XXX para exibição. */
