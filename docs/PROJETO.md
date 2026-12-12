@@ -1160,7 +1160,7 @@ Escolhido **cliente próprio** (`app/Core/SmtpClient.php`, ~250 linhas):
 Banco de dados não muda (`email_logs.tipo` é VARCHAR; novos tipos: `contato`, `recuperacao_senha_admin`, `recuperacao_senha_cliente`, `teste_smtp`).
 
 ### Configuração (.env)
-`MAIL_DRIVER, MAIL_HOST, MAIL_PORT, MAIL_ENCRYPTION (ssl|tls), MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME, MAIL_TIMEOUT, MAIL_FALLBACK_MAIL`.
+`MAIL_DRIVER, MAIL_HOST, MAIL_PORT, MAIL_ENCRYPTION (ssl|tls), MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME, MAIL_TIMEOUT, MAIL_FALLBACK_MAIL, MAIL_CC_LOJA` (v8.3).
 - Sem `MAIL_HOST`, o driver padrão continua `mail` (comportamento anterior), para o deploy não quebrar enquanto o `.env` não for preenchido.
 - `MAIL_FROM_ADDRESS` deve ser a própria conta autenticada.
 - `MAIL_HOST` precisa corresponder ao certificado TLS do servidor. Com o domínio atrás do Cloudflare, usar o hostname do servidor cPanel ou `mail.irananatural.com.br` em registro DNS sem proxy.
@@ -1199,3 +1199,37 @@ Segundo problema encontrado: 23 imagens de produtos enviadas em out/2026 existia
 
 ### Rollback
 Mover de volta os itens de `/_backup_irana_v80_20261212/` para `/irananatural.com.br/` (isso **re-quebra** o `/admin`). As imagens copiadas podem permanecer.
+
+---
+
+## Sprint v8.3 — Cópia (Cc) para contato@ nos e-mails do site (2026-12-12)
+
+### Objetivo
+Pedido do Cleiton: todo e-mail que o site envia, para a loja (`EMAIL_CONTATO`) ou para o cliente, vai com cópia para `contato@irananatural.com.br`, exceto recuperação de senha e login.
+
+### Quem leva cópia
+| Tipo (`email_logs.tipo`) | Destinatário | Cópia |
+|---|---|---|
+| `pedido_criado_cliente`, `link_pagamento_reenvio`, `status_atualizado`, `pago_cliente` | cliente | sim |
+| `pedido_criado_loja`, `contato` | `EMAIL_CONTATO` | sim |
+| `recuperacao_senha_cliente`, `recuperacao_senha_admin` | titular | **não** (link de redefinição) |
+| `convite_admin` | novo admin | **não** (link de ativação equivale a credencial) |
+| `teste_smtp` | endereço digitado no admin | não (diagnóstico) |
+
+Login e 2FA não enviam e-mail. Regra para código novo: só passe `cc: Mailer::copiaLoja()` em comunicados; nunca em e-mail com link, token ou código de acesso.
+
+### Mudanças
+- `config/mail.php`: constante `MAIL_CC_LOJA` (env `MAIL_CC_LOJA`, padrão `contato@irananatural.com.br`; vírgula para vários; vazio desliga).
+- `app/Core/SmtpClient.php`: `enviar()` aceita `array $copias` (um `RCPT TO` por cópia) e retorna as cópias recusadas. Recusa do destinatário principal continua sendo erro; recusa de uma cópia não impede a entrega ao principal.
+- `app/Core/Mailer.php`: `enviar(..., array $cc = [])` saneia as cópias (anti header injection), descarta repetidas e a igual ao destinatário (sem diferenciar maiúsculas), grava o cabeçalho `Cc:`. No driver `mail`/fallback o `Cc:` segue nos cabeçalhos extras e o sendmail (`-t`) entrega a cópia. Novo `Mailer::copiaLoja()`. Cópia recusada vai para `ultimoErro()` e `error_log`.
+- `email_logs`: sem migration. Quando há cópia, `destinatario` é gravado como `fulano@x (cc: contato@irananatural.com.br)`; cópia recusada aparece em `erro` com `status = enviado`.
+- `app/Controllers/ContatoController.php`: formulário de contato com cópia.
+
+### Validação (2026-12-12)
+- `php -l` nos arquivos alterados.
+- Servidor SMTP falso local: pedido para a loja → `RCPT` para `zelicabral@gmail.com` e `contato@`, cabeçalho `Cc` correto, log com `(cc: ...)`; destinatário já sendo `Contato@...` → sem cópia duplicada; recuperação de senha → sem `Cc`; cópia recusada (`550`) → principal entregue e erro anotado; endereço com CR/LF descartado.
+- Driver `mail()` com sendmail falso: cabeçalho `Cc` presente, `To`/`Subject` não duplicados.
+- Pendente: confirmar em produção que a caixa `contato@irananatural.com.br` existe e recebe (se não existir, o SMTP da HostGator pode recusar a cópia; o e-mail principal sai mesmo assim).
+
+### Rollback
+`MAIL_CC_LOJA=` (vazio) no `.env` desliga a cópia sem deploy. Rollback completo: reverter o commit da v8.3.

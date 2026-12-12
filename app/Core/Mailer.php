@@ -13,23 +13,45 @@ class Mailer
         return self::$ultimoErro;
     }
 
+    /** Cópias (Cc) efetivamente usadas no último envio, separadas por vírgula. Usado em registrarLog(). */
+    private static string $ultimaCopia = '';
+
     /**
-     * Envia um e-mail para UM destinatário.
+     * Endereços que vão em cópia nos e-mails de pedido, status, pagamento e contato
+     * (MAIL_CC_LOJA em config/mail.php). Vazio se a cópia estiver desligada.
+     *
+     * NÃO usar em recuperação de senha, login, 2FA, convite de admin nem teste de SMTP:
+     * esses e-mails carregam link/código de acesso e só podem chegar ao titular.
+     *
+     * @return string[]
+     */
+    public static function copiaLoja(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', MAIL_CC_LOJA))));
+    }
+
+    /**
+     * Envia um e-mail para UM destinatário principal, com cópias (Cc) opcionais.
      *
      * Transporte definido em config/mail.php (MAIL_DRIVER = smtp | mail | log).
      * Nunca lança exceção: retorna false e guarda o motivo em ultimoErro().
      *
      * @param bool        $html    true = text/html, false = text/plain
      * @param string|null $replyTo padrão EMAIL_CONTATO
+     * @param string[]    $cc      cópias; inválidas, repetidas ou iguais ao destinatário são descartadas.
+     *                             Uma cópia recusada pelo SMTP não impede o envio ao destinatário
+     *                             (fica anotada em ultimoErro()).
      */
     public static function enviar(
         string  $para,
         string  $assunto,
         string  $corpo,
         bool    $html = true,
-        ?string $replyTo = null
+        ?string $replyTo = null,
+        array   $cc = []
     ): bool {
-        self::$ultimoErro = '';
+        self::$ultimoErro  = '';
+        self::$ultimaCopia = '';
 
         $para    = self::limparEndereco($para);
         $replyTo = self::limparEndereco($replyTo ?? EMAIL_CONTATO);
@@ -39,12 +61,25 @@ class Mailer
             return false;
         }
 
-        $mensagem = self::montarMensagem($from, $para, $replyTo, $assunto, $corpo, $html);
+        // Cópias: saneadas, sem repetição e sem duplicar o destinatário principal
+        $copias = [];
+        foreach ($cc as $endereco) {
+            $endereco = self::limparEndereco((string) $endereco);
+            $chave    = strtolower($endereco);
+            if ($endereco !== '' && $chave !== strtolower($para) && !isset($copias[$chave])) {
+                $copias[$chave] = $endereco;
+            }
+        }
+        $copias = array_values($copias);
+        self::$ultimaCopia = implode(', ', $copias);
+
+        $mensagem = self::montarMensagem($from, $para, $replyTo, $assunto, $corpo, $html, $copias);
 
         if (MAIL_DRIVER === 'log') {
             $ok = @file_put_contents(
                 LOG_DIR . '/mail.log',
-                '==== ' . date('Y-m-d H:i:s') . " → {$para}\r\n{$mensagem}\r\n",
+                '==== ' . date('Y-m-d H:i:s') . " → {$para}"
+                    . ($copias ? ' (cc: ' . self::$ultimaCopia . ')' : '') . "\r\n{$mensagem}\r\n",
                 FILE_APPEND | LOCK_EX
             ) !== false;
             if (!$ok) self::$ultimoErro = 'Não foi possível gravar storage/logs/mail.log';
@@ -53,7 +88,11 @@ class Mailer
 
         if (MAIL_DRIVER === 'smtp') {
             try {
-                self::smtp()->enviar($from, $para, $mensagem);
+                $recusadas = self::smtp()->enviar($from, $para, $mensagem, $copias);
+                if ($recusadas) {
+                    self::$ultimoErro = 'Cópia recusada pelo SMTP: ' . implode('; ', $recusadas);
+                    error_log('[Mailer] ' . self::$ultimoErro);
+                }
                 return true;
             } catch (\Throwable $e) {
                 self::$ultimoErro = 'SMTP: ' . $e->getMessage();
@@ -68,7 +107,8 @@ class Mailer
             return false;
         }
 
-        // PHP mail(): driver "mail" ou fallback após falha SMTP
+        // PHP mail(): driver "mail" ou fallback após falha SMTP.
+        // O cabeçalho Cc permanece nos cabeçalhos extras; o sendmail (-t) entrega a cópia.
         [$cabecalhos, $corpoCodificado] = explode("\r\n\r\n", $mensagem, 2);
         $cabecalhos = preg_replace('/^(To|Subject): .*(\r\n[ \t].*)*\r\n/m', '', $cabecalhos . "\r\n");
         $ok = @mail($para, self::codificarCabecalho($assunto), $corpoCodificado, rtrim($cabecalhos), '-f' . $from);
@@ -96,7 +136,8 @@ class Mailer
 
     /** Monta a mensagem RFC 5322 (CRLF, corpo em base64, cabeçalhos UTF-8 codificados). */
     private static function montarMensagem(
-        string $from, string $para, string $replyTo, string $assunto, string $corpo, bool $html
+        string $from, string $para, string $replyTo, string $assunto, string $corpo, bool $html,
+        array $copias = []
     ): string {
         $dominio = substr(strrchr($from, '@') ?: '@localhost', 1);
         $cabecalhos = [
@@ -109,6 +150,9 @@ class Mailer
             'Content-Type: ' . ($html ? 'text/html' : 'text/plain') . '; charset=UTF-8',
             'Content-Transfer-Encoding: base64',
         ];
+        if ($copias) {
+            array_splice($cabecalhos, 3, 0, ['Cc: ' . implode(', ', array_map(fn($c) => '<' . $c . '>', $copias))]);
+        }
         if ($replyTo !== '') {
             array_splice($cabecalhos, 3, 0, ['Reply-To: <' . $replyTo . '>']);
         }
@@ -153,7 +197,7 @@ class Mailer
         if (empty($cliente['email'])) return false;
         $html    = self::templatePedido($pedido, $itens, $cliente, 'cliente', $checkoutUrl);
         $assunto = 'Pedido recebido — #' . $pedido['numero'] . ' — ' . APP_NAME;
-        $ok      = self::enviar($cliente['email'], $assunto, $html);
+        $ok      = self::enviar($cliente['email'], $assunto, $html, cc: self::copiaLoja());
         self::registrarLog('pedido_criado_cliente', (int)($pedido['id'] ?? 0), $cliente['email'], $assunto, $ok);
         return $ok;
     }
@@ -164,7 +208,7 @@ class Mailer
         if (empty($cliente['email'])) return false;
         $html    = self::templatePedido($pedido, $itens, $cliente, 'cliente', $checkoutUrl);
         $assunto = 'Link de pagamento — Pedido #' . $pedido['numero'] . ' — ' . APP_NAME;
-        $ok      = self::enviar($cliente['email'], $assunto, $html);
+        $ok      = self::enviar($cliente['email'], $assunto, $html, cc: self::copiaLoja());
         self::registrarLog('link_pagamento_reenvio', (int)($pedido['id'] ?? 0), $cliente['email'], $assunto, $ok);
         return $ok;
     }
@@ -174,7 +218,7 @@ class Mailer
     {
         $html    = self::templatePedido($pedido, $itens, $cliente, 'loja');
         $assunto = 'Novo Pedido #' . $pedido['numero'] . ' — ' . ($cliente['nome'] ?? '');
-        $ok      = self::enviar(EMAIL_CONTATO, $assunto, $html);
+        $ok      = self::enviar(EMAIL_CONTATO, $assunto, $html, cc: self::copiaLoja());
         self::registrarLog('pedido_criado_loja', (int)($pedido['id'] ?? 0), EMAIL_CONTATO, $assunto, $ok);
         return $ok;
     }
@@ -193,7 +237,7 @@ class Mailer
         $label   = \App\Models\Pedido::statusLabel($novoStatus);
         $assunto = 'Atualização do seu pedido ' . $pedido['numero'] . ' — ' . $label . ' — ' . APP_NAME;
         $html    = self::templateStatusAtualizado($pedido, $novoStatus, $obs, $cliente);
-        $ok      = self::enviar($cliente['email'], $assunto, $html);
+        $ok      = self::enviar($cliente['email'], $assunto, $html, cc: self::copiaLoja());
         self::registrarLog('status_atualizado', (int)($pedido['id'] ?? 0), $cliente['email'], $assunto, $ok);
         return $ok;
     }
@@ -204,14 +248,15 @@ class Mailer
         if (empty($cliente['email'])) return false;
         $html    = self::templatePagamentoConfirmado($pedido, $itens, $cliente);
         $assunto = 'Pagamento aprovado — Pedido #' . $pedido['numero'] . ' — ' . APP_NAME;
-        $ok      = self::enviar($cliente['email'], $assunto, $html);
+        $ok      = self::enviar($cliente['email'], $assunto, $html, cc: self::copiaLoja());
         self::registrarLog('pago_cliente', (int)($pedido['id'] ?? 0), $cliente['email'], $assunto, $ok);
         return $ok;
     }
 
     /**
      * Grava tentativa de envio em email_logs (não lança exceção).
-     * Chamado internamente após cada envio.
+     * Chamado logo após cada envio. Se o envio levou cópia, o destinatário é
+     * gravado como "fulano@x (cc: contato@y)".
      */
     public static function registrarLog(
         string $tipo,
@@ -228,7 +273,7 @@ class Mailer
             )->execute([
                 $tipo,
                 $pedidoId,
-                $dest,
+                mb_substr($dest . (self::$ultimaCopia !== '' ? ' (cc: ' . self::$ultimaCopia . ')' : ''), 0, 255),
                 $assunto,
                 $ok ? 'enviado' : 'falhou',
                 mb_substr($erro !== '' ? $erro : self::$ultimoErro, 0, 1000) ?: null,

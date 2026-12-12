@@ -23,3 +23,9 @@ define('MAIL_FROM_NAME',    (string) env('MAIL_FROM_NAME', APP_NAME));
 
 // Se o SMTP falhar, tentar PHP mail() antes de desistir? (0 = não, 1 = sim)
 define('MAIL_FALLBACK_MAIL', filter_var(env('MAIL_FALLBACK_MAIL', '0'), FILTER_VALIDATE_BOOLEAN));
+
+// Cópia (Cc) automática para a caixa da loja nos e-mails de pedido, status,
+// pagamento e contato. Recuperação de senha, login, 2FA, convite de admin e o
+// teste de SMTP NUNCA levam cópia (decidido em Mailer, não aqui).
+// Vários endereços separados por vírgula; vazio desliga a cópia.
+define('MAIL_CC_LOJA', trim((string) env('MAIL_CC_LOJA', 'contato@irananatural.com.br')));

@@ -7,7 +7,7 @@ namespace App\Core;
  * Cliente SMTP mínimo, sem dependências (PHP 8 puro + ext-openssl).
  *
  * Escopo deliberadamente restrito ao que o site precisa:
- *   - 1 destinatário por mensagem, corpo HTML ou texto, UTF-8
+ *   - 1 destinatário principal + cópias (Cc) opcionais, corpo HTML ou texto, UTF-8
  *   - conexão SSL implícita (465) ou STARTTLS (587); "none" só para testes locais
  *   - AUTH PLAIN ou LOGIN, conforme o servidor anunciar no EHLO
  *   - certificado do servidor SEMPRE verificado (sem opção de desligar)
@@ -41,18 +41,32 @@ class SmtpClient
     /**
      * Envia uma mensagem já montada (cabeçalhos + corpo, linhas em CRLF).
      *
-     * @param string $envelopeFrom endereço usado no MAIL FROM (Return-Path)
-     * @param string $rcpt         destinatário (RCPT TO)
-     * @param string $mensagem     mensagem RFC 5322 completa
+     * O destinatário principal é obrigatório: se o servidor o recusar, lança
+     * SmtpException. Uma cópia recusada NÃO impede a entrega ao principal; ela
+     * volta na lista de retorno para o chamador registrar.
+     *
+     * @param string   $envelopeFrom endereço usado no MAIL FROM (Return-Path)
+     * @param string   $rcpt         destinatário principal (RCPT TO)
+     * @param string   $mensagem     mensagem RFC 5322 completa (o cabeçalho Cc, se houver, já vem nela)
+     * @param string[] $copias       endereços em cópia (um RCPT TO extra para cada)
+     * @return string[] cópias recusadas pelo servidor (vazio = todas aceitas)
      */
-    public function enviar(string $envelopeFrom, string $rcpt, string $mensagem): void
+    public function enviar(string $envelopeFrom, string $rcpt, string $mensagem, array $copias = []): array
     {
+        $recusadas = [];
         try {
             $this->conectar();
             $this->autenticar();
 
             $this->comando('MAIL FROM:<' . $envelopeFrom . '>', [250]);
             $this->comando('RCPT TO:<' . $rcpt . '>', [250, 251]);
+            foreach ($copias as $copia) {
+                try {
+                    $this->comando('RCPT TO:<' . $copia . '>', [250, 251]);
+                } catch (SmtpException $e) {
+                    $recusadas[] = $copia . ' (' . $e->getMessage() . ')';
+                }
+            }
             $this->comando('DATA', [354]);
 
             // Dot-stuffing (RFC 5321 §4.5.2) e terminador
@@ -71,6 +85,7 @@ class SmtpClient
         } finally {
             $this->fechar();
         }
+        return $recusadas;
     }
 
     // ── Conexão ──────────────────────────────────────────────────────────────

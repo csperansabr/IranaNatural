@@ -55,7 +55,7 @@ class ContatoController extends Controller
         $corpo   = "Nome: {$nome}\nE-mail: {$email}\nAssunto: {$assunto}\n\nMensagem:\n{$mensagem}";
         $titulo  = '[Site] ' . ($assunto !== '' ? $assunto : 'Contato');
 
-        $enviado = Mailer::enviar(EMAIL_CONTATO, $titulo, $corpo, false, $email);
+        $enviado = Mailer::enviar(EMAIL_CONTATO, $titulo, $corpo, false, $email, Mailer::copiaLoja());
         Mailer::registrarLog('contato', 0, EMAIL_CONTATO, $titulo, $enviado);
 
         if ($enviado) {
