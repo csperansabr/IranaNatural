@@ -50,6 +50,12 @@
 
 ## 5. Limpeza (depois de validado)
 
+> **Feita em 2026-12-12** (ver `docs/PROJETO.md`, "Incidente 2026-12-12"): `admin/`, `index.php`, `assets/`, `robots.txt` e `sitemap.xml` antigos foram **movidos** para `/_backup_irana_v80_20261212/` (fora do docroot) e as fotos que só existiam em `uploads/` foram copiadas para `public/uploads/`. A `uploads/` antiga da raiz continua lá, intacta.
+>
+> **Por que esta etapa é obrigatória:** a pasta `admin/` antiga tem `.htaccess` próprio e, enquanto existir na raiz, captura todas as URLs `/admin` e executa o admin v8.0 com o config novo (`Fatal error: Undefined constant "PUBLIC_DIR"`). O `ftp-sync.ps1` agora aborta se encontrar `admin`, `index.php` ou `assets` na raiz remota.
+>
+> **Nunca** enviar ao servidor arquivos da v8.0 (commit `bc98230`) ou pacotes "hotfix" montados a partir dela: o servidor está na estrutura nova e esses arquivos derrubam o site.
+
 1. `.\scripts\deploy\ftp-sync.ps1 -DryRun -Delete` → revisar: devem aparecer como órfãos os antigos `index.php`, `admin/`, `assets/`, `robots.txt`, `sitemap.xml`, `tests/` da raiz. `uploads/` nunca é apagada pelo script.
 2. `.\scripts\deploy\ftp-sync.ps1 -Delete`.
 3. Apagar manualmente a pasta antiga `/irananatural.com.br/uploads/` **somente se estiver vazia**.

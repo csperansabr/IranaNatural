@@ -1173,3 +1173,29 @@ Banco de dados não muda (`email_logs.tipo` é VARCHAR; novos tipos: `contato`, 
 
 ### Rollback
 `MAIL_DRIVER=mail` no `.env` volta ao `mail()` sem deploy de código. Rollback completo: reverter o commit da v8.2.
+
+---
+
+## Incidente 2026-12-12 — `/admin` fora do ar ("Undefined constant PUBLIC_DIR")
+
+### Sintoma
+`/admin/*` respondia `Fatal error: Undefined constant "PUBLIC_DIR" in config/app.php:28` (primeiro registro no log em 2026-12-07). O site público continuava funcionando.
+
+### Causa
+O deploy da v8.1 (2026-12-05) foi feito sem a etapa 5 (limpeza) do `docs/deploy-reestruturacao.md`. A pasta antiga `admin/` (v8.0) continuou na raiz do servidor com seu `.htaccess` próprio (`RewriteEngine On`). No Apache o `.htaccess` da pasta mais profunda prevalece, então toda URL `/admin/...` era tratada pelo `admin/index.php` antigo em vez de ser encaminhada para `public/admin/` pelo `.htaccess` da raiz. O admin antigo carregava o `config/app.php` novo sem o `bootstrap/app.php` (que define `PUBLIC_DIR`) → fatal.
+
+Segundo problema encontrado: 23 imagens de produtos enviadas em out/2026 existiam só em `uploads/` antigo (raiz) e não em `public/uploads/produtos/` → 404 nessas fotos do site.
+
+### Correção aplicada no servidor (sem apagar nada)
+- Movidos para fora do docroot, em `/_backup_irana_v80_20261212/` (pasta home do FTP): `admin/`, `index.php`, `assets/`, `robots.txt`, `sitemap.xml` antigos da raiz.
+- Copiadas (não movidas) as 23 imagens que faltavam de `uploads/produtos/` para `public/uploads/produtos/`. A `uploads/` antiga da raiz ficou intacta (não é servida: o `.htaccess` da raiz encaminha tudo para `public/`).
+- Copiado o arquivo de verificação `google6d50a397efd33043.html` para `public/`.
+- Nenhum arquivo de código foi alterado; o servidor segue na versão do commit `2684364` (v8.2/SMTP ainda **não** publicada).
+- Validação: `/`, `/contato`, `/minha-conta/login`, `/admin/login` → 200 sem erro; `/admin/` → 302 para login; 114 imagens das páginas principais → 200; `/.env` → 403; `/config/app.php` → 404.
+
+### Prevenção
+- `scripts/deploy/ftp-sync.ps1` (local, gitignored): aborta o deploy se encontrar `admin`, `index.php` ou `assets` na raiz remota; a raiz local passa a ser derivada da pasta do script (o `FTP_LOCAL_ROOT` do `.env.ftp` apontava para o caminho antigo do projeto e só é usado se existir).
+- `docs/deploy-reestruturacao.md`: etapa 5 marcada como concluída e aviso sobre pacotes de "hotfix" com arquivos da v8.0.
+
+### Rollback
+Mover de volta os itens de `/_backup_irana_v80_20261212/` para `/irananatural.com.br/` (isso **re-quebra** o `/admin`). As imagens copiadas podem permanecer.
