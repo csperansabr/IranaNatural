@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS categorias (
     nome       VARCHAR(100)  NOT NULL,
     slug       VARCHAR(110)  NOT NULL UNIQUE,
     descricao  TEXT,
+    google_categoria_id INT UNSIGNED NULL, -- v8.4 taxonomia Google
     imagem     VARCHAR(255),
     ativo      TINYINT(1)    NOT NULL DEFAULT 1,
     ordem      SMALLINT      NOT NULL DEFAULT 0,
@@ -86,6 +87,8 @@ CREATE TABLE IF NOT EXISTS produtos (
     nome              VARCHAR(150)    NOT NULL,
     slug              VARCHAR(160)    NOT NULL UNIQUE,
     sku               VARCHAR(100)    NULL UNIQUE,
+    gtin              VARCHAR(14)     NULL,            -- v8.4 Google Merchant
+    marca             VARCHAR(70)     NULL,            -- v8.4 vazio = marca padrão
     descricao_curta   TEXT,
     descricao_completa TEXT,
     composicao        TEXT,
@@ -102,6 +105,7 @@ CREATE TABLE IF NOT EXISTS produtos (
     estoque_atual     INT             NOT NULL DEFAULT 0,
     estoque_minimo    INT             NOT NULL DEFAULT 0,
     ativo             TINYINT(1)      NOT NULL DEFAULT 1,
+    google_feed       TINYINT(1)      NOT NULL DEFAULT 1, -- v8.4 publicar no feed do Google
     criado_em         TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em     TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (categoria_id) REFERENCES categorias(id)

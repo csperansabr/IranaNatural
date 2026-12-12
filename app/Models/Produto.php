@@ -213,6 +213,21 @@ class Produto extends Model
         );
     }
 
+    /** Colunas do Google Shopping (migration v8.4) existem neste banco? */
+    public function temColunasGoogle(): bool
+    {
+        static $existe = null;
+        if ($existe === null) {
+            $row = $this->queryOne(
+                "SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'produtos'
+                    AND COLUMN_NAME IN ('gtin', 'marca', 'google_feed')"
+            );
+            $existe = (int) ($row['n'] ?? 0) === 3;
+        }
+        return $existe;
+    }
+
     public function debitarEstoque(int $produtoId, int $quantidade): void
     {
         $this->exec(

@@ -265,11 +265,42 @@ $pageScripts = '<script src="https://unpkg.com/easymde/dist/easymde.min.js"></sc
 </div>
 
 <!-- ═══════════════════════════════════════════════════════
-     SEÇÃO 6 — MÍDIA E PUBLICAÇÃO
+     SEÇÃO 6 — GOOGLE SHOPPING (feed do Merchant Center, v8.4)
 ═══════════════════════════════════════════════════════ -->
 <div class="adm-card" style="margin-bottom:1.5rem">
     <div class="adm-card-header">
-        <span class="adm-card-title">6. Mídia e Publicação</span>
+        <span class="adm-card-title">6. Google Shopping</span>
+    </div>
+    <div class="adm-card-body">
+        <div class="adm-hint" style="margin-bottom:1rem">Dados enviados ao Google Merchant Center pelo feed <a href="/admin/google-shopping">/feed/google.xml</a>. Título, descrição, preço, estoque e fotos vêm das seções acima.</div>
+        <div class="adm-form-grid adm-form-grid-2">
+            <div class="adm-form-group">
+                <label>GTIN / código de barras (EAN)</label>
+                <input type="text" name="gtin" inputmode="numeric" maxlength="14" pattern="\d{8}|\d{12,14}"
+                       value="<?= htmlspecialchars($produto['gtin'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                       placeholder="Ex: 7891234567895">
+                <div class="adm-hint">Só se o produto tiver código de barras GS1 registrado. Sem GTIN, o feed envia "identifier_exists = no" (aceito para produto artesanal).</div>
+            </div>
+            <div class="adm-form-group">
+                <label>Marca</label>
+                <input type="text" name="marca" maxlength="70"
+                       value="<?= htmlspecialchars($produto['marca'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                       placeholder="Vazio = marca padrão da loja">
+            </div>
+        </div>
+        <label style="display:flex;gap:0.5rem;align-items:center">
+            <input type="checkbox" name="google_feed" <?= ($produto['google_feed'] ?? 1) ? 'checked' : '' ?>>
+            Publicar este produto no Google Shopping
+        </label>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SEÇÃO 7 — MÍDIA E PUBLICAÇÃO
+═══════════════════════════════════════════════════════ -->
+<div class="adm-card" style="margin-bottom:1.5rem">
+    <div class="adm-card-header">
+        <span class="adm-card-title">7. Mídia e Publicação</span>
     </div>
     <div class="adm-card-body">
 

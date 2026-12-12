@@ -46,6 +46,9 @@
             <a href="/admin/depoimentos" class="adm-nav-link <?= _nav('/admin/depoimentos', $uri) ? 'active' : '' ?>">
                 <span class="adm-nav-icon">💬</span> Depoimentos
             </a>
+            <a href="/admin/google-shopping" class="adm-nav-link <?= _nav('/admin/google-shopping', $uri) ? 'active' : '' ?>">
+                <span class="adm-nav-icon">🛍️</span> Google Shopping
+            </a>
 
             <div class="adm-nav-section">E-commerce</div>
             <a href="/admin/pedidos" class="adm-nav-link <?= _nav('/admin/pedidos', $uri) ? 'active' : '' ?>">

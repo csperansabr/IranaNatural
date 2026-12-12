@@ -6,6 +6,7 @@ use App\Models\Categoria;
 use App\Models\FichaTecnica;
 use App\Models\Insumo;
 use App\Core\Helper;
+use App\Services\GoogleMerchantFeed;
 
 class ProdutosAdminController extends AdminController
 {
@@ -77,6 +78,19 @@ class ProdutosAdminController extends AdminController
             'largura'            => max(1,     (int)($_POST['largura']       ?? 10)),
             'comprimento'        => max(1,     (int)($_POST['comprimento']   ?? 15)),
         ];
+
+        // Google Shopping (v8.4) — só grava se a migration v8.4 já foi aplicada
+        if ($this->model->temColunasGoogle()) {
+            $gtin = preg_replace('/\D/', '', (string)($_POST['gtin'] ?? ''));
+            if ($gtin !== '' && !GoogleMerchantFeed::gtinValido($gtin)) {
+                $this->flash('error', 'GTIN inválido: confira o código de barras (8, 12, 13 ou 14 dígitos com dígito verificador correto) ou deixe em branco.');
+                $this->redirect($id ? "/admin/produtos/{$id}/editar" : '/admin/produtos/novo');
+                return;
+            }
+            $data['gtin']        = $gtin !== '' ? $gtin : null;
+            $data['marca']       = mb_substr(trim($_POST['marca'] ?? ''), 0, 70) ?: null;
+            $data['google_feed'] = isset($_POST['google_feed']) ? 1 : 0;
+        }
 
         if ($id) {
             $this->model->update($id, $data);

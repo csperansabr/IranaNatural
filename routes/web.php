@@ -21,6 +21,7 @@ $router->get('envio',                 'EnvioController',       'index');
 $router->get('pagamento',             'PagamentoController',   'index');
 $router->get('garantia',              'GarantiaController',    'index');
 $router->get('sitemap.xml',           'SitemapController',     'index');
+$router->get('feed/google.xml',       'FeedController',        'google');   // v8.4 Google Merchant Center
 $router->get('trocas',                 'TrocasController',      'index');
 
 // ── Módulo de Clientes ──────────────────────────────────────────

@@ -77,6 +77,7 @@ $map = [
     'produtos'        => 'Admin\\Controllers\\ProdutosAdminController',
     'banners'         => 'Admin\\Controllers\\BannersController',
     'depoimentos'     => 'Admin\\Controllers\\DepoimentosController',
+    'google-shopping' => 'Admin\\Controllers\\GoogleShoppingController',
 
     // E-commerce
     'pedidos'         => 'Admin\\Controllers\\PedidosAdminController',
@@ -211,6 +212,13 @@ if ($module === 'importacao') {
     if ($seg2 === 'processar' && $method === 'POST') { $ctrl->processar($entidade); exit; }
     if ($seg2 === 'modelo')                          { $ctrl->modelo($entidade); exit; }
     $ctrl->form($entidade); exit;
+}
+
+// ── Google Shopping / Merchant Center (v8.4) ─────────────────────
+
+if ($module === 'google-shopping') {
+    if ($seg1 === 'baixar') { $ctrl->baixar(); exit; }
+    $ctrl->index(); exit;
 }
 
 // ── Pedidos (rotas especiais) ────────────────────────────────────

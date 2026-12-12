@@ -504,8 +504,8 @@ Caso alguma proteção quebre funcionalidade em produção:
 |---|---|
 | `usuarios` | Administradores do painel (bcrypt) |
 | `clientes` | Compradores cadastrados; campo `senha_alterada_em TIMESTAMP` registra último troca de senha |
-| `produtos` | Catálogo de produtos com dimensões e preços |
-| `categorias` | Categorias de produtos |
+| `produtos` | Catálogo de produtos com dimensões e preços; v8.4: `gtin`, `marca`, `google_feed` |
+| `categorias` | Categorias de produtos; v8.4: `google_categoria_id` (taxonomia Google) |
 | `pedidos` | Pedidos com status, frete, desconto PIX |
 | `pedido_itens` | Itens do pedido (preço já com desconto PIX) |
 | `pagamentos` | Transações InfinitePay (idempotência) |
@@ -577,6 +577,8 @@ GET  /garantia                  GarantiaController::index
 GET  /trocas                    TrocasController::index
 GET  /sobre                     SobreController::index
 GET  /politica-privacidade      PoliticaPrivacidadeController::index
+GET  /sitemap.xml               SitemapController::index
+GET  /feed/google.xml           FeedController::google   (v8.4 — feed Google Merchant Center)
 ```
 
 ### Painel admin (admin/index.php)
@@ -596,6 +598,8 @@ GET      /admin/compras           Compras de insumos
 GET      /admin/configuracoes     Tokens, configurações gerais
 GET      /admin/webhook-logs      Logs de webhooks recebidos
 GET      /admin/importacao        Importação de insumos CSV/XLSX
+GET/POST /admin/google-shopping   Feed Google Merchant Center: status, diagnóstico, marca, categorias Google (v8.4)
+GET      /admin/google-shopping/baixar  Download do XML do feed
 ```
 
 ---
@@ -730,6 +734,7 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 - [ ] Criar `.env` no servidor com credenciais de produção (HostGator)
 - [ ] Rodar migrations pendentes em ordem: `migration_v6_1_email.sql`, `v6_2_historico.sql`, `v6_3_separando.sql`, `v6_4_senha_cliente.sql`, `v6_7_handle_pagamento.sql`
 - [ ] Cadastrar tokens Melhor Envio de produção em `/admin/configuracoes`
+- [ ] (v8.4) Rodar `database/migrations/migration_v8_4_google_merchant.sql` **antes** de subir o código da v8.4 (o código tolera a ausência, mas GTIN/marca/categorias Google só gravam depois dela)
 - [ ] Gerar novo webhook secret: `php tools/gerar-webhook-secret.php`
 - [ ] Registrar URL do webhook no dashboard InfinitePay: `https://irananatural.com.br/webhook/infinitepay/{secret}`
 - [ ] Habilitar HTTPS redirect no `.htaccess` (descomentar 2 linhas)
@@ -1233,3 +1238,60 @@ Login e 2FA não enviam e-mail. Regra para código novo: só passe `cc: Mailer::
 
 ### Rollback
 `MAIL_CC_LOJA=` (vazio) no `.env` desliga a cópia sem deploy. Rollback completo: reverter o commit da v8.3.
+---
+
+## Sprint v8.4 — Feed de produtos para o Google Merchant Center (2026-12-12)
+
+### Objetivo
+Publicar os produtos no Google (aba Shopping e listagens gratuitas) por meio de um feed de dados de produto no formato exigido pelo Merchant Center, sem arquivo estático para manter.
+
+### Decisão técnica
+- **Feed dinâmico** em `GET /feed/google.xml` (RSS 2.0 + namespace `g:` `http://base.google.com/ns/1.0`, conforme a especificação de dados do produto do Google). Gerado a cada requisição a partir de `produtos`; o Merchant Center busca a URL de forma agendada (fonte de dados "Adicionar produtos de um arquivo › Inserir um link"). Preço, estoque e fotos ficam sempre atualizados sem botão "regerar".
+- `Cache-Control: public, max-age=3600`. O Cloudflare não armazena `.xml` em cache por padrão.
+- Falha de banco devolve **503 + Retry-After** (nunca um feed vazio, que o Google leria como "remover todos os produtos").
+- `g:id` = `IRN-{produtos.id}`: estável mesmo se o SKU for criado/alterado depois (trocar o id faz o Google tratar como produto novo e perder histórico).
+
+### Mapeamento de atributos
+| Atributo Google | Origem |
+|---|---|
+| `id` | `IRN-` + `produtos.id` |
+| `title` | `nome` (máx. 150) |
+| `description` | `descricao_completa` sem Markdown/HTML → `descricao_curta` → `nome` (máx. 5000) |
+| `link` | `APP_URL/produtos/{categoria}/{slug}` |
+| `image_link` / `additional_image_link` | imagem principal / até 10 extras (`imagens_produtos`, `UPLOAD_URL`) |
+| `availability` | `estoque_atual > 0` → `in_stock`, senão `out_of_stock` |
+| `price` | `preco_venda` em `0.00 BRL` (sem desconto PIX, que depende da forma de pagamento) |
+| `condition` | `new` |
+| `brand` | `produtos.marca` ou `configuracoes.google_feed_marca` (padrão "Iraná Natural") |
+| `gtin` / `identifier_exists` | GTIN válido (dígito verificador GS1) → `gtin`; senão `identifier_exists = no` |
+| `google_product_category` | `categorias.google_categoria_id` (opcional) |
+| `product_type` | nome da categoria da loja |
+| `shipping_weight` | `peso` em kg |
+
+Ficam **fora** do feed (listados no admin): produto inativo, `google_feed = 0`, sem imagem, preço zero. Frete: configurar no Merchant Center (Configurações de envio), não no feed.
+
+### Banco — `migration_v8_4_google_merchant.sql`
+- `produtos.gtin VARCHAR(14) NULL`, `produtos.marca VARCHAR(70) NULL`, `produtos.google_feed TINYINT(1) NOT NULL DEFAULT 1`
+- `categorias.google_categoria_id INT UNSIGNED NULL`
+- `configuracoes`: `google_feed_ativo` (1), `google_feed_marca` ("Iraná Natural")
+- Idempotente via `information_schema` (MySQL 8 não aceita `ADD COLUMN IF NOT EXISTS`). Rollback comentado no fim do arquivo. `database/schema.sql` atualizado.
+
+### Arquivos
+- Novos: `app/Services/GoogleMerchantFeed.php` (montagem, diagnóstico, XML, validação de GTIN), `app/Controllers/FeedController.php`, `app/Admin/Controllers/GoogleShoppingController.php`, `app/Admin/Views/google-shopping/index.php`, a migration.
+- Alterados: `routes/web.php` (rota do feed), `routes/admin.php` (módulo `google-shopping` + `baixar`), `app/Admin/Views/layouts/default.php` (menu Site › Google Shopping), `app/Admin/Views/produtos/form.php` (seção 6 "Google Shopping": GTIN, marca, publicar no Google; Mídia passa a ser a seção 7), `app/Admin/Controllers/ProdutosAdminController.php` (grava e valida GTIN), `app/Models/Produto.php` (`temColunasGoogle()`: o cadastro de produtos continua funcionando se o código subir antes da migration).
+
+### Admin — `/admin/google-shopping`
+URL do feed (copiar/abrir), download do XML, contadores (no feed / com avisos / fora do feed), marca padrão, liga/desliga do feed, ID da taxonomia Google por categoria, e tabelas com o motivo de cada produto excluído ou com aviso (sem descrição completa, categoria sem ID Google, sem estoque, GTIN inválido).
+
+### Validação (2026-12-12)
+- `php -l` em todos os arquivos novos e alterados.
+- MariaDB local de teste: migration aplicada 2× (segunda execução só informa "ja existe"); `schema.sql` carrega limpo; feed antes e depois da migration; XML bem formado; inativo/sem foto/`google_feed=0` excluídos; GTIN válido enviado, inválido recusado no cadastro; tela do admin renderiza e salva categorias (valor não numérico ignorado); cadastro de produto funciona sem a migration.
+- `GET /feed/google.xml` via servidor embutido do PHP: 200, `application/xml`, `Cache-Control: public, max-age=3600`.
+
+### Pós-deploy (Merchant Center)
+1. Aplicar a migration no phpMyAdmin do cPanel.
+2. Conferir `https://irananatural.com.br/feed/google.xml` e `/admin/google-shopping` (corrigir produtos "fora do feed").
+3. Merchant Center: verificar e reivindicar o domínio (pode usar a verificação do Search Console), configurar frete e política de devolução, e adicionar a fonte de produtos por link com busca diária.
+
+### Rollback
+Remover a rota `feed/google.xml` (ou desmarcar "Feed ativo" no admin, que publica o XML sem itens) e reverter o commit. Banco: bloco ROLLBACK da migration.

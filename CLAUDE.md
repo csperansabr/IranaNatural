@@ -98,6 +98,7 @@ Variáveis do `.env`: `APP_ENV (production|development), APP_URL (URL canônica;
 
 - **URLs**: sempre `APP_URL` (nunca `$_SERVER['HTTP_HOST']`). Domínio canônico `https://irananatural.com.br`; www e http redirecionam 301 em `public/.htaccess` e `public/admin/.htaccess`.
 - **Sitemap**: gerado por `SitemapController` em `/sitemap.xml` (não existe arquivo estático).
+- **Google Merchant Center** (v8.4): feed RSS 2.0 `g:` gerado por `App\Services\GoogleMerchantFeed` em `/feed/google.xml` (FeedController); diagnóstico e configuração em `/admin/google-shopping`. Mudou campo de produto exposto ao Google? Atualize o mapeamento no serviço e na seção v8.4 do PROJETO.md.
 
 ## Segurança — regras inegociáveis
 
