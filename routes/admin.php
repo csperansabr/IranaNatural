@@ -215,6 +215,9 @@ if ($module === 'importacao') {
 
 // ── Pedidos (rotas especiais) ────────────────────────────────────
 
+if ($module === 'configuracoes' && $seg1 === 'testar-email' && $method === 'POST') {
+    $ctrl->testarEmail(); exit;
+}
 if ($module === 'pedidos' && $seg1 === 'status' && $method === 'POST') {
     $ctrl->atualizarStatus(); exit;
 }

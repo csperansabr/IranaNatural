@@ -1,6 +1,10 @@
 <?php
 namespace Admin\Controllers;
 
+use App\Core\Mailer;
+use App\Core\RateLimit;
+use App\Core\Session;
+use App\Models\AdminAuditLog;
 use App\Models\Configuracao;
 
 class ConfiguracoesController extends AdminController
@@ -15,7 +19,18 @@ class ConfiguracoesController extends AdminController
         $config = (new Configuracao())->getAll();
         $flash  = $this->getFlash();
         $user   = $this->currentUser();
-        $this->render('configuracoes/index', compact('config', 'flash', 'user'));
+        $mail   = [
+            'driver'     => MAIL_DRIVER,
+            'host'       => MAIL_HOST,
+            'porta'      => MAIL_PORT,
+            'criptografia' => MAIL_ENCRYPTION,
+            'usuario'    => MAIL_USERNAME,
+            'remetente'  => MAIL_FROM_ADDRESS,
+            'senha_ok'   => (string) env('MAIL_PASSWORD', '') !== '',
+            'fallback'   => MAIL_FALLBACK_MAIL,
+        ];
+        $csrf = Session::csrfToken();
+        $this->render('configuracoes/index', compact('config', 'flash', 'user', 'mail', 'csrf'));
     }
 
     private function salvar(): void
@@ -68,6 +83,67 @@ class ConfiguracoesController extends AdminController
 
         $this->flash('success', 'Configurações salvas com sucesso.');
         header('Location: /admin/configuracoes');
+        exit;
+    }
+
+    /**
+     * POST /admin/configuracoes/testar-email — envia um e-mail de teste com a
+     * configuração MAIL_* atual e mostra o resultado (ou o erro do servidor).
+     * Só SUPER_ADMIN; CSRF; limite de 5 envios por hora por administrador.
+     */
+    public function testarEmail(): void
+    {
+        $this->requireSuperAdmin();
+
+        if (!Session::verifyCsrf($_POST['_csrf'] ?? '')) {
+            $this->flash('error', 'Sessão expirada. Recarregue a página e tente novamente.');
+            header('Location: /admin/configuracoes#email');
+            exit;
+        }
+
+        $user    = $this->currentUser();
+        $chaveRl = 'admin_' . (int) ($user['id'] ?? 0);
+        if (!RateLimit::allow('teste_email', $chaveRl, 5, 3600)) {
+            $this->flash('error', 'Limite de 5 testes por hora atingido. Tente mais tarde.');
+            header('Location: /admin/configuracoes#email');
+            exit;
+        }
+        RateLimit::hit('teste_email', $chaveRl, 3600);
+
+        $destino = trim($_POST['destino'] ?? '') ?: (string) ($user['email'] ?? '');
+        if (!filter_var($destino, FILTER_VALIDATE_EMAIL)) {
+            $this->flash('error', 'Informe um e-mail de destino válido.');
+            header('Location: /admin/configuracoes#email');
+            exit;
+        }
+
+        $assunto = 'Teste de envio — ' . APP_NAME . ' — ' . date('d/m/Y H:i:s');
+        $html    = '<p>Teste de envio do painel administrativo do <strong>'
+                 . htmlspecialchars(APP_NAME, ENT_QUOTES, 'UTF-8') . '</strong>.</p>'
+                 . '<p>Se você recebeu este e-mail, a configuração de envio está correta.</p>';
+
+        $ok   = Mailer::enviar($destino, $assunto, $html);
+        $erro = Mailer::ultimoErro();
+        Mailer::registrarLog('teste_smtp', 0, $destino, $assunto, $ok);
+
+        (new AdminAuditLog())->registrar(
+            'email.teste',
+            AdminAuditLog::getIp(),
+            (int) ($user['id'] ?? 0),
+            $user['nome'] ?? null,
+            $user['perfil'] ?? null,
+            null,
+            ['destino' => $destino, 'driver' => MAIL_DRIVER, 'ok' => $ok]
+        );
+
+        if ($ok) {
+            $msg = "E-mail de teste aceito pelo servidor (driver " . MAIL_DRIVER . "). Confira a caixa de entrada e o spam de {$destino}.";
+            if ($erro !== '') $msg .= ' Aviso: ' . $erro;
+            $this->flash('success', $msg);
+        } else {
+            $this->flash('error', 'Falha no envio: ' . ($erro !== '' ? $erro : 'erro desconhecido'));
+        }
+        header('Location: /admin/configuracoes#email');
         exit;
     }
 

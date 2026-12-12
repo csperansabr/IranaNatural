@@ -198,6 +198,48 @@ $servicosAtivos = array_filter(array_map('intval', explode(',', $config['frete_s
 
 </form>
 
+<!-- ── E-mail (SMTP) ───────────────────────────────────────────── -->
+<div class="adm-card" id="email" style="max-width:680px;margin:2rem 0 1.5rem">
+    <div class="adm-card-header">
+        <span class="adm-card-title">E-mail (envio)</span>
+    </div>
+    <div class="adm-card-body">
+        <p style="font-size:0.9rem;color:#555;margin-top:0">
+            Configuração lida do arquivo <code>.env</code> (variáveis <code>MAIL_*</code>). A senha nunca é exibida.
+        </p>
+        <table style="font-size:0.9rem;border-collapse:collapse;margin-bottom:1rem">
+            <?php
+            $linhasMail = [
+                'Driver'       => $mail['driver'],
+                'Servidor'     => ($mail['host'] !== '' ? $mail['host'] : '(vazio)') . ':' . $mail['porta'] . ' (' . $mail['criptografia'] . ')',
+                'Usuário'      => $mail['usuario'] !== '' ? $mail['usuario'] : '(vazio)',
+                'Senha'        => $mail['senha_ok'] ? 'preenchida' : 'NÃO preenchida',
+                'Remetente'    => $mail['remetente'],
+                'Plano B mail()' => $mail['fallback'] ? 'ligado' : 'desligado',
+            ];
+            foreach ($linhasMail as $rot => $val): ?>
+            <tr>
+                <td style="padding:0.2rem 1rem 0.2rem 0;color:#777"><?= htmlspecialchars($rot, ENT_QUOTES, 'UTF-8') ?></td>
+                <td style="padding:0.2rem 0"><strong><?= htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8') ?></strong></td>
+            </tr>
+            <?php endforeach; ?>
+        </table>
+        <?php if (($user['perfil'] ?? '') === 'SUPER_ADMIN'): ?>
+        <form method="POST" action="/admin/configuracoes/testar-email" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+            <div class="adm-form-group" style="flex:1;min-width:240px;margin:0">
+                <label for="destino">Enviar teste para</label>
+                <input type="email" id="destino" name="destino"
+                       value="<?= htmlspecialchars($user['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
+            </div>
+            <button type="submit" class="adm-btn adm-btn-primary">Enviar e-mail de teste</button>
+        </form>
+        <?php else: ?>
+        <p style="font-size:0.85rem;color:#777">O teste de envio é restrito a Super Administradores.</p>
+        <?php endif; ?>
+    </div>
+</div>
+
 <script>
 /* Máscara CEP no campo de origem */
 (function () {

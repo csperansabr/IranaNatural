@@ -1154,6 +1154,7 @@ Escolhido **cliente próprio** (`app/Core/SmtpClient.php`, ~250 linhas):
 | `app/Admin/Controllers/AuthController.php` | Recuperação de senha do admin via `Mailer`; registra `recuperacao_senha_admin` |
 | `app/Controllers/ClienteController.php` | Recuperação de senha do cliente passa a registrar `recuperacao_senha_cliente` |
 | `scripts/dev/testar-smtp.php` (novo) | Teste CLI: `php scripts/dev/testar-smtp.php destino@exemplo.com` |
+| `ConfiguracoesController::testarEmail`, `routes/admin.php`, `app/Admin/Views/configuracoes/index.php` | Card "E-mail (envio)" em `/admin/configuracoes`: mostra a configuração `MAIL_*` (sem a senha) e botão "Enviar e-mail de teste" (`POST /admin/configuracoes/testar-email`, só SUPER_ADMIN, CSRF, 5 testes/hora por admin, auditoria `email.teste`, log `teste_smtp`) — para testar sem terminal |
 | `.env.example` | Bloco `MAIL_*` só com placeholders |
 
 Banco de dados não muda (`email_logs.tipo` é VARCHAR; novos tipos: `contato`, `recuperacao_senha_admin`, `recuperacao_senha_cliente`, `teste_smtp`).
@@ -1167,7 +1168,8 @@ Banco de dados não muda (`email_logs.tipo` é VARCHAR; novos tipos: `contato`, 
 ### Validação (2026-12-12)
 - `php -l` em todos os arquivos alterados.
 - Servidor SMTP de teste local (STARTTLS 587 e SSL 465, AUTH obrigatório, CA própria): envio OK nos dois modos; assunto/nome UTF-8 e corpo decodificados corretamente; linha iniciada por ponto preservada; senha errada → `535` registrado sem expor a senha; certificado com nome divergente ou CA não confiável → recusado; porta fechada → erro de conexão; CR/LF em destinatário/Reply-To → endereço rejeitado; driver `mail` e fallback com cabeçalhos corretos e `-f` do remetente.
-- Pendente: teste real com a conta de produção (`scripts/dev/testar-smtp.php`).
+- Pendente: teste real com a conta de produção (botão em `/admin/configuracoes` ou `scripts/dev/testar-smtp.php`).
+- Risco pré-existente observado: o formulário principal de `/admin/configuracoes` (salvar frete/tokens) não valida CSRF.
 
 ### Rollback
 `MAIL_DRIVER=mail` no `.env` volta ao `mail()` sem deploy de código. Rollback completo: reverter o commit da v8.2.
