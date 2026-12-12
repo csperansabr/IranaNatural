@@ -37,6 +37,7 @@
     .btn:hover { background: #276749; }
     .btn:disabled { background: #a0aec0; cursor: not-allowed; }
   </style>
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="card">

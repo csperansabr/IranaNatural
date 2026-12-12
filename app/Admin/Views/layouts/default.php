@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/admin.css">
     <meta name="robots" content="noindex, nofollow">
     <?php if (isset($pageStyles)) echo $pageStyles; ?>
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="adm-wrapper">

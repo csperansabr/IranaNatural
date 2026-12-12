@@ -28,6 +28,7 @@
         .adm-alert-warning { background: #FFF8DC; border: 1px solid #F6C842; color: #7A5B00; border-radius: 6px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.87rem; }
     </style>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="login-box">

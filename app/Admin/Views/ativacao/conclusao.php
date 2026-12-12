@@ -25,6 +25,7 @@
     .btn:hover { background: #276749; }
     .note { font-size: 0.8rem; color: #a0aec0; margin-top: 16px; }
   </style>
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="card">

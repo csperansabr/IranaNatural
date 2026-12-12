@@ -27,6 +27,7 @@
         .login-footer a:hover { text-decoration: underline; }
     </style>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="login-box">

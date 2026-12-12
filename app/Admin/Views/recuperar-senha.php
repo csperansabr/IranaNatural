@@ -28,6 +28,7 @@
         .login-desc { font-size: 0.85rem; color: #555; margin-bottom: 1.5rem; line-height: 1.5; }
     </style>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="login-box">

@@ -16,6 +16,7 @@
     .btn { display: inline-block; padding: 12px 28px; background: #2C5F2E; color: #fff; text-decoration: none; border-radius: 6px; font-size: 0.9rem; font-weight: 700; }
     .logo { font-weight: 700; color: #2C5F2E; font-size: 1rem; margin-bottom: 32px; display: block; }
   </style>
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="card">

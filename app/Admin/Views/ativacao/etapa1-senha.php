@@ -39,6 +39,7 @@
     .strength-bar.strong { background: #276749; width: 100%; }
     .strength-label { font-size: 0.72rem; color: #718096; margin-bottom: 16px; margin-top: -12px; }
   </style>
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="card">

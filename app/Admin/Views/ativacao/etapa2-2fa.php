@@ -38,6 +38,7 @@
     .app-badge { background: #f0f4f8; border-radius: 6px; padding: 6px 12px; font-size: 0.75rem; color: #4a5568; font-weight: 700; }
     .copy-tip { font-size: 0.72rem; color: #a0aec0; margin-top: 4px; }
   </style>
+    <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
 <div class="card">
