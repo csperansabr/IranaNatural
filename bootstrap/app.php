@@ -17,6 +17,7 @@ require_once ROOT . '/config/env.php';      // primeiro — os demais usam env()
 require_once ROOT . '/config/paths.php';
 require_once ROOT . '/config/database.php';
 require_once ROOT . '/config/app.php';
+require_once ROOT . '/config/mail.php';     // depois de app.php (usa EMAIL_NOREPLY/APP_NAME)
 require_once ROOT . '/config/payment.php';
 require_once ROOT . '/config/frete.php';
 

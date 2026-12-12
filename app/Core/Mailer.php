@@ -5,16 +5,146 @@ class Mailer
 {
     // ── Public API ───────────────────────────────────────────────────────────
 
-    public static function enviar(string $para, string $assunto, string $htmlBody): bool
+    /** Último erro de envio (vazio se o último envio deu certo). Usado em registrarLog(). */
+    private static string $ultimoErro = '';
+
+    public static function ultimoErro(): string
     {
-        $headers = implode("\r\n", [
+        return self::$ultimoErro;
+    }
+
+    /**
+     * Envia um e-mail para UM destinatário.
+     *
+     * Transporte definido em config/mail.php (MAIL_DRIVER = smtp | mail | log).
+     * Nunca lança exceção: retorna false e guarda o motivo em ultimoErro().
+     *
+     * @param bool        $html    true = text/html, false = text/plain
+     * @param string|null $replyTo padrão EMAIL_CONTATO
+     */
+    public static function enviar(
+        string  $para,
+        string  $assunto,
+        string  $corpo,
+        bool    $html = true,
+        ?string $replyTo = null
+    ): bool {
+        self::$ultimoErro = '';
+
+        $para    = self::limparEndereco($para);
+        $replyTo = self::limparEndereco($replyTo ?? EMAIL_CONTATO);
+        $from    = self::limparEndereco(MAIL_FROM_ADDRESS);
+        if ($para === '' || $from === '') {
+            self::$ultimoErro = 'Destinatário ou remetente inválido.';
+            return false;
+        }
+
+        $mensagem = self::montarMensagem($from, $para, $replyTo, $assunto, $corpo, $html);
+
+        if (MAIL_DRIVER === 'log') {
+            $ok = @file_put_contents(
+                LOG_DIR . '/mail.log',
+                '==== ' . date('Y-m-d H:i:s') . " → {$para}\r\n{$mensagem}\r\n",
+                FILE_APPEND | LOCK_EX
+            ) !== false;
+            if (!$ok) self::$ultimoErro = 'Não foi possível gravar storage/logs/mail.log';
+            return $ok;
+        }
+
+        if (MAIL_DRIVER === 'smtp') {
+            try {
+                self::smtp()->enviar($from, $para, $mensagem);
+                return true;
+            } catch (\Throwable $e) {
+                self::$ultimoErro = 'SMTP: ' . $e->getMessage();
+                error_log('[Mailer] ' . self::$ultimoErro);
+                if (!MAIL_FALLBACK_MAIL) {
+                    return false;
+                }
+            }
+        } elseif (MAIL_DRIVER !== 'mail') {
+            self::$ultimoErro = 'MAIL_DRIVER inválido: ' . MAIL_DRIVER;
+            error_log('[Mailer] ' . self::$ultimoErro);
+            return false;
+        }
+
+        // PHP mail(): driver "mail" ou fallback após falha SMTP
+        [$cabecalhos, $corpoCodificado] = explode("\r\n\r\n", $mensagem, 2);
+        $cabecalhos = preg_replace('/^(To|Subject): .*(\r\n[ \t].*)*\r\n/m', '', $cabecalhos . "\r\n");
+        $ok = @mail($para, self::codificarCabecalho($assunto), $corpoCodificado, rtrim($cabecalhos), '-f' . $from);
+        if (!$ok) {
+            self::$ultimoErro = trim(self::$ultimoErro . ' | mail() retornou false', ' |');
+        } elseif (self::$ultimoErro !== '') {
+            self::$ultimoErro .= ' | enviado via mail() (fallback)';
+        }
+        return $ok;
+    }
+
+    private static function smtp(): SmtpClient
+    {
+        $helo = parse_url(APP_URL, PHP_URL_HOST) ?: 'localhost';
+        return new SmtpClient(
+            MAIL_HOST,
+            MAIL_PORT,
+            MAIL_ENCRYPTION,
+            MAIL_USERNAME,
+            (string) env('MAIL_PASSWORD', ''),
+            MAIL_TIMEOUT,
+            $helo
+        );
+    }
+
+    /** Monta a mensagem RFC 5322 (CRLF, corpo em base64, cabeçalhos UTF-8 codificados). */
+    private static function montarMensagem(
+        string $from, string $para, string $replyTo, string $assunto, string $corpo, bool $html
+    ): string {
+        $dominio = substr(strrchr($from, '@') ?: '@localhost', 1);
+        $cabecalhos = [
+            'Date: ' . date('r'),
+            'From: ' . self::codificarCabecalho(MAIL_FROM_NAME) . ' <' . $from . '>',
+            'To: <' . $para . '>',
+            'Subject: ' . self::codificarCabecalho($assunto),
+            'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $dominio . '>',
             'MIME-Version: 1.0',
-            'Content-Type: text/html; charset=UTF-8',
-            'From: ' . APP_NAME . ' <' . EMAIL_NOREPLY . '>',
-            'Reply-To: ' . EMAIL_CONTATO,
-            'X-Mailer: PHP/' . phpversion(),
-        ]);
-        return @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $htmlBody, $headers);
+            'Content-Type: ' . ($html ? 'text/html' : 'text/plain') . '; charset=UTF-8',
+            'Content-Transfer-Encoding: base64',
+        ];
+        if ($replyTo !== '') {
+            array_splice($cabecalhos, 3, 0, ['Reply-To: <' . $replyTo . '>']);
+        }
+        $corpo = str_replace(["\r\n", "\r"], "\n", $corpo);
+        $corpo = str_replace("\n", "\r\n", $corpo);
+        return implode("\r\n", $cabecalhos) . "\r\n\r\n"
+             . rtrim(chunk_split(base64_encode($corpo), 76, "\r\n")) . "\r\n";
+    }
+
+    /** Valida o endereço e remove qualquer quebra de linha (anti header injection). */
+    private static function limparEndereco(string $email): string
+    {
+        $email = trim(str_replace(["\r", "\n", '<', '>'], '', $email));
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '';
+    }
+
+    /** RFC 2047 (B-encoding) quebrando em palavras de até 75 caracteres, sem cortar UTF-8. */
+    private static function codificarCabecalho(string $texto): string
+    {
+        $texto = str_replace(["\r", "\n"], ' ', $texto);
+        if (preg_match('/^[\x20-\x7E]*$/', $texto)) {
+            return $texto;
+        }
+        $palavras = [];
+        $bloco    = '';
+        foreach (preg_split('//u', $texto, -1, PREG_SPLIT_NO_EMPTY) as $char) {
+            if (strlen($bloco . $char) > 45) {      // 45 bytes → 60 chars em base64
+                $palavras[] = '=?UTF-8?B?' . base64_encode($bloco) . '?=';
+                $bloco = '';
+            }
+            $bloco .= $char;
+        }
+        if ($bloco !== '') {
+            $palavras[] = '=?UTF-8?B?' . base64_encode($bloco) . '?=';
+        }
+        return implode("\r\n ", $palavras);
     }
 
     /** Pedido criado — notifica o cliente (com link de pagamento se disponível) */
@@ -101,7 +231,7 @@ class Mailer
                 $dest,
                 $assunto,
                 $ok ? 'enviado' : 'falhou',
-                $erro ?: null,
+                mb_substr($erro !== '' ? $erro : self::$ultimoErro, 0, 1000) ?: null,
             ]);
         } catch (\Throwable $e) {
             error_log('[Mailer::registrarLog] ' . $e->getMessage());

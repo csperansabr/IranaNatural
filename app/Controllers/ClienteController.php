@@ -499,11 +499,13 @@ class ClienteController extends Controller
         if ($cliente) {
             $token = $this->clienteModel->gerarTokenSenha($cliente['id']);
             $link  = APP_URL . '/minha-conta/nova-senha/' . $token;
-            Mailer::enviar(
+            $assuntoRec = 'Recuperação de senha — ' . APP_NAME;
+            $ok = Mailer::enviar(
                 $cliente['email'],
-                'Recuperação de senha — ' . APP_NAME,
+                $assuntoRec,
                 $this->templateRecuperacao($cliente['nome'], $link)
             );
+            Mailer::registrarLog('recuperacao_senha_cliente', 0, $cliente['email'], $assuntoRec, $ok);
         }
 
         Session::flash('flash_ok', 'Se esse e-mail estiver cadastrado, você receberá as instruções em breve.');

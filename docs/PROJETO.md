@@ -41,7 +41,7 @@ bootstrap/app.php       → config/env.php, config/paths.php, demais configs, au
 | Hospedagem prod | HostGator (cPanel, Linux, Percona 8.0.45) |
 | Pagamentos | InfinitePay Checkout (API REST) |
 | Frete API | Melhor Envio (JWT, sandbox + produção) |
-| E-mail | PHP `mail()` (SMTP nativo do cPanel) |
+| E-mail | SMTP autenticado via `App\Core\SmtpClient` (v8.2); `mail()` apenas como driver opcional/fallback |
 | Frontend | HTML5 + CSS3 + JS vanilla (sem build step) |
 | Tipografia | Google Fonts: Cormorant Garamond + Lato |
 
@@ -311,7 +311,7 @@ O carrinho é identificado no banco por `sessao_id` (session PHP) e opcionalment
 | InfinitePay API | Externo | Checkout impossível |
 | InfinitePay Webhook | Externo | Pedidos ficam "pendente" para sempre |
 | Melhor Envio API | Externo | Apenas opções locais de frete disponíveis |
-| PHP mail() | Infraestrutura | Sem notificações de pedido |
+| Servidor SMTP (conta `MAIL_USERNAME`) | Infraestrutura | Sem notificações de pedido, contato e recuperação de senha (falhas ficam em `email_logs.erro`) |
 | Google Fonts CDN | Externo | Degradação visual (fallback para Arial/serif) |
 
 ---
@@ -343,7 +343,7 @@ INFINITEPAY_WEBHOOK_SECRET=<256bits-hex>  # Gere com: php tools/gerar-webhook-se
 | InfinitePay Checkout | Pagamentos (PIX + cartão) | `INFINITEPAY_HANDLE` + `INFINITEPAY_WEBHOOK_SECRET` no `.env` |
 | Melhor Envio | Cálculo de frete | Token JWT via `/admin/configuracoes` |
 | Google Fonts | Tipografia web | CDN externo (Cormorant Garamond + Lato) |
-| HostGator / cPanel | Hospedagem + e-mail | cPanel com PHP mail() habilitado |
+| HostGator / cPanel | Hospedagem + e-mail | Conta SMTP definida em `MAIL_*` no `.env` (v8.2) |
 
 ---
 
@@ -651,7 +651,7 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 ## 16. Débitos Técnicos
 
 - **MVC artesanal** — sem framework; aumenta manutenção a longo prazo
-- **PHP mail()** — sem retry, sem fila, sem confirmação de entrega; e-mails podem ser dropados silenciosamente
+- **E-mail** — envio síncrono, sem retry nem fila (v8.2 passou a SMTP autenticado e registra o erro do servidor em `email_logs.erro`)
 - **WebhookGuard rate limit em arquivo** — `sys_get_temp_dir()` pode ser limpo pelo SO; usar APCu ou Redis em produção escalável
 - **Sem paginação** em algumas listas admin (pode ficar lento com volume alto)
 - **Sem cache** — cada request recalcula tudo (sem OPcache configurado para produção ainda)
@@ -736,7 +736,7 @@ GET      /admin/importacao        Importação de insumos CSV/XLSX
 - [ ] Adicionar headers de segurança HTTP no `.htaccess` ou cPanel
 - [ ] Configurar `session.cookie_secure=1` no cPanel PHP Settings
 - [ ] Verificar que `upload_max_filesize` e `post_max_size` estão adequados no cPanel
-- [ ] Testar envio de e-mail com `mail()` no HostGator (SPF/DKIM configurados)
+- [ ] Preencher `MAIL_*` no `.env` de produção e rodar `php scripts/dev/testar-smtp.php <destino>` (ou enviar o formulário de contato) — conferir `email_logs`
 - [ ] Verificar permissões de pastas: `uploads/` precisa de escrita
 - [ ] Bloquear `tests/` por `.htaccess` em produção
 - [ ] Remover ou bloquear acesso a `tools/` em produção
@@ -1129,3 +1129,45 @@ Tirar código, configuração, logs e SQL do docroot e organizar o projeto em pa
 
 ### Deploy e rollback
 Ver `docs/deploy-reestruturacao.md`. Banco de dados não muda.
+
+---
+
+## Sprint v8.2 — Envio de e-mail por SMTP autenticado (2026-12-12)
+
+### Objetivo
+Substituir o PHP `mail()` (sem autenticação, sem retorno de erro, entregabilidade ruim) por envio SMTP autenticado em todos os pontos do sistema.
+
+### Decisão técnica: cliente SMTP próprio x PHPMailer vendorizado
+Escolhido **cliente próprio** (`app/Core/SmtpClient.php`, ~250 linhas):
+- O projeto não usa Composer; uma biblioteca vendorizada não recebe correções de segurança automaticamente (PHPMailer já teve CVEs críticas) e passa a exigir acompanhamento manual de versões.
+- O escopo é pequeno e fechado: 1 destinatário por mensagem, HTML ou texto, UTF-8, sem anexos. Tudo coberto pela RFC 5321 básica + STARTTLS + AUTH PLAIN/LOGIN.
+- Se no futuro forem necessários anexos, múltiplos destinatários ou OAuth2, reavaliar o PHPMailer.
+
+### Mudanças
+| Arquivo | Alteração |
+|---|---|
+| `app/Core/SmtpClient.php` (novo) | Cliente SMTP: SSL implícito (465) ou STARTTLS (587), EHLO, AUTH PLAIN/LOGIN, dot-stuffing, timeout. Certificado sempre verificado (TLS 1.2+). Senha nunca aparece em erro/log |
+| `app/Core/SmtpException.php` (novo) | Exceção de envio |
+| `config/mail.php` (novo) + `bootstrap/app.php` | Constantes `MAIL_*` lidas do `.env`; `MAIL_PASSWORD` não vira constante (lida só no envio) |
+| `app/Core/Mailer.php` | `enviar($para, $assunto, $corpo, $html = true, $replyTo = null)` monta a mensagem RFC 5322 (Date, Message-ID, assunto/nome em RFC 2047, corpo base64) e envia pelo driver `smtp`, `mail` ou `log`. Saneia endereços (anti header injection). `ultimoErro()`; `registrarLog()` grava o erro do servidor em `email_logs.erro` |
+| `app/Controllers/ContatoController.php` | Usa `Mailer::enviar` (texto puro, Reply-To = visitante) e registra `tipo = contato`. Removido `htmlspecialchars` do corpo texto (gerava `&amp;` visível) |
+| `app/Admin/Controllers/AuthController.php` | Recuperação de senha do admin via `Mailer`; registra `recuperacao_senha_admin` |
+| `app/Controllers/ClienteController.php` | Recuperação de senha do cliente passa a registrar `recuperacao_senha_cliente` |
+| `scripts/dev/testar-smtp.php` (novo) | Teste CLI: `php scripts/dev/testar-smtp.php destino@exemplo.com` |
+| `.env.example` | Bloco `MAIL_*` só com placeholders |
+
+Banco de dados não muda (`email_logs.tipo` é VARCHAR; novos tipos: `contato`, `recuperacao_senha_admin`, `recuperacao_senha_cliente`, `teste_smtp`).
+
+### Configuração (.env)
+`MAIL_DRIVER, MAIL_HOST, MAIL_PORT, MAIL_ENCRYPTION (ssl|tls), MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME, MAIL_TIMEOUT, MAIL_FALLBACK_MAIL`.
+- Sem `MAIL_HOST`, o driver padrão continua `mail` (comportamento anterior), para o deploy não quebrar enquanto o `.env` não for preenchido.
+- `MAIL_FROM_ADDRESS` deve ser a própria conta autenticada.
+- `MAIL_HOST` precisa corresponder ao certificado TLS do servidor. Com o domínio atrás do Cloudflare, usar o hostname do servidor cPanel ou `mail.irananatural.com.br` em registro DNS sem proxy.
+
+### Validação (2026-12-12)
+- `php -l` em todos os arquivos alterados.
+- Servidor SMTP de teste local (STARTTLS 587 e SSL 465, AUTH obrigatório, CA própria): envio OK nos dois modos; assunto/nome UTF-8 e corpo decodificados corretamente; linha iniciada por ponto preservada; senha errada → `535` registrado sem expor a senha; certificado com nome divergente ou CA não confiável → recusado; porta fechada → erro de conexão; CR/LF em destinatário/Reply-To → endereço rejeitado; driver `mail` e fallback com cabeçalhos corretos e `-f` do remetente.
+- Pendente: teste real com a conta de produção (`scripts/dev/testar-smtp.php`).
+
+### Rollback
+`MAIL_DRIVER=mail` no `.env` volta ao `mail()` sem deploy de código. Rollback completo: reverter o commit da v8.2.

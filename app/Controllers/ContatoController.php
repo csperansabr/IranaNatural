@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Mailer;
 use App\Core\RateLimit;
 use App\Core\Session;
 
@@ -48,22 +49,14 @@ class ContatoController extends Controller
             return;
         }
 
-        $nome     = htmlspecialchars($nome,    ENT_QUOTES, 'UTF-8');
-        $assunto  = htmlspecialchars($assunto, ENT_QUOTES, 'UTF-8');
-        $mensagem = htmlspecialchars($mensagem,ENT_QUOTES, 'UTF-8');
+        // E-mail em texto puro: sem htmlspecialchars (geraria "&amp;" visível).
+        // Cabeçalhos são montados e saneados pelo Mailer; o visitante vai no Reply-To.
+        $assunto = mb_substr(str_replace(["\r", "\n"], ' ', $assunto), 0, 150);
+        $corpo   = "Nome: {$nome}\nE-mail: {$email}\nAssunto: {$assunto}\n\nMensagem:\n{$mensagem}";
+        $titulo  = '[Site] ' . ($assunto !== '' ? $assunto : 'Contato');
 
-        $corpo = "Nome: {$nome}\nE-mail: {$email}\nAssunto: {$assunto}\n\nMensagem:\n{$mensagem}";
-
-        $headers  = "From: " . EMAIL_NOREPLY . "\r\n";
-        $headers .= "Reply-To: {$email}\r\n";
-        $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
-
-        $enviado = mail(
-            EMAIL_CONTATO,
-            "[Site] {$assunto}",
-            $corpo,
-            $headers
-        );
+        $enviado = Mailer::enviar(EMAIL_CONTATO, $titulo, $corpo, false, $email);
+        Mailer::registrarLog('contato', 0, EMAIL_CONTATO, $titulo, $enviado);
 
         if ($enviado) {
             RateLimit::hit('contato_ip', $ip, 3600);

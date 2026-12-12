@@ -1,6 +1,7 @@
 <?php
 namespace Admin\Controllers;
 
+use App\Core\Mailer;
 use App\Core\Session;
 use App\Core\Totp;
 use App\Models\Administrador;
@@ -419,14 +420,7 @@ class AuthController extends AdminController
                . "Atenciosamente,\n"
                . "{$appName}";
 
-        $headers = implode("\r\n", [
-            'From: ' . $appName . ' <' . EMAIL_NOREPLY . '>',
-            'Reply-To: ' . EMAIL_CONTATO,
-            'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'X-Mailer: PHP/' . PHP_VERSION,
-        ]);
-
-        @mail($para, '=?UTF-8?B?' . base64_encode($assunto) . '?=', $corpo, $headers);
+        $ok = Mailer::enviar($para, $assunto, $corpo, false);
+        Mailer::registrarLog('recuperacao_senha_admin', 0, $para, $assunto, $ok);
     }
 }

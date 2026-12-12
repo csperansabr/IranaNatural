@@ -35,10 +35,10 @@ public/              ÚNICO diretório servido pela web (docroot)
   uploads/           imagens enviadas pelo admin — existem SÓ no servidor, nunca apagar
 .htaccess            (raiz) encaminha tudo para public/ — o docroot da HostGator é a raiz do projeto
 bootstrap/app.php    ROOT, .env, configs, política de erros (APP_ENV), autoloader único
-config/              env.php (primeiro), paths.php (TODOS os caminhos físicos), database, app, payment, frete
+config/              env.php (primeiro), paths.php (TODOS os caminhos físicos), database, app, mail, payment, frete
 routes/web.php       rotas públicas ($router->get/post)
 routes/admin.php     roteamento do admin (/admin/{modulo}/{seg1}/{seg2}/{seg3}) + guard de autenticação
-app/Core/            Router, Controller, Model, Database (PDO singleton), Session, Helper, Mailer, InfinitePayProvider,
+app/Core/            Router, Controller, Model, Database (PDO singleton), Session, Helper, Mailer, SmtpClient, InfinitePayProvider,
                      WebhookGuard, RateLimit, SecurityHeaders, Totp, Crypto, CsvParser, XlsxParser, Importador
 app/Controllers/     App\Controllers — site público, herdam App\Core\Controller
 app/Models/          App\Models — herdam App\Core\Model (findAll, findById, insert, update, delete, query, queryOne, exec, transações)
@@ -63,6 +63,7 @@ Caminhos físicos só via constantes de `config/paths.php`: `ROOT, PUBLIC_DIR, A
 - **Views**: `$this->render('pasta/arquivo', compact(...))`. Escapar toda saída com `Helper::e()` / `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`.
 - **Formulários POST**: sempre com `<input type="hidden" name="_csrf" value="<?= Session::csrfToken() ?>">` e `Session::verifyCsrf()` no controller.
 - **SQL**: sempre prepared statements via `Model::query/queryOne/exec`. Nada de concatenar input.
+- **E-mail**: todo envio passa por `Mailer::enviar()` (nunca `mail()` direto) e registra em `email_logs` via `Mailer::registrarLog()`.
 - **Operações financeiras/estoque**: em transação (`beginTransaction/commit/rollback`); e-mails só depois do commit.
 - **Exclusão**: soft delete via `ativo = 0`; hard delete apenas quando `contarVinculos()` (ou equivalente) retornar zero.
 - **Campos padrão de tabela**: `id INT UNSIGNED AUTO_INCREMENT`, `ativo TINYINT(1) DEFAULT 1`, `criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP`, dinheiro `DECIMAL(10,2)`, custo médio `DECIMAL(12,6)`.
@@ -89,11 +90,11 @@ Caminhos físicos só via constantes de `config/paths.php`: `ROOT, PUBLIC_DIR, A
 |---|---|---|
 | InfinitePay Checkout | `app/Core/InfinitePayProvider.php`, `WebhookController`, `config/payment.php` | `INFINITEPAY_HANDLE`, `INFINITEPAY_WEBHOOK_SECRET` (.env) |
 | Melhor Envio | `app/Services/*` | Tokens no banco (`configuracoes`) |
-| E-mail | `app/Core/Mailer.php` (PHP `mail()` do cPanel), log em `email_logs` | SPF/DKIM no cPanel |
+| E-mail | `app/Core/Mailer.php` → `SmtpClient` (SMTP autenticado, sem dependências; `mail()` só se `MAIL_DRIVER=mail` ou fallback), log em `email_logs` | `MAIL_*` (.env), `config/mail.php`; teste: `php scripts/dev/testar-smtp.php destino@...` |
 | WhatsApp admin | CallMeBot | `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` (.env) |
 | QR Code / gráficos | qrcode.js e chart.js via cdn.jsdelivr.net (liberados no CSP admin) | — |
 
-Variáveis do `.env`: `APP_ENV (production|development), APP_URL (URL canônica; em produção o padrão é https://irananatural.com.br), DB_HOST, DB_NAME, DB_USER, DB_PASS, INFINITEPAY_HANDLE, INFINITEPAY_WEBHOOK_SECRET, TOTP_ENCRYPTION_KEY, SESSION_ADMIN_INATIVIDADE, SESSION_ADMIN_ABSOLUTA, CALLMEBOT_PHONE, CALLMEBOT_APIKEY`. Valores de servidor (SetEnv) têm precedência sobre o `.env`.
+Variáveis do `.env`: `APP_ENV (production|development), APP_URL (URL canônica; em produção o padrão é https://irananatural.com.br), DB_HOST, DB_NAME, DB_USER, DB_PASS, INFINITEPAY_HANDLE, INFINITEPAY_WEBHOOK_SECRET, TOTP_ENCRYPTION_KEY, SESSION_ADMIN_INATIVIDADE, SESSION_ADMIN_ABSOLUTA, CALLMEBOT_PHONE, CALLMEBOT_APIKEY, MAIL_DRIVER, MAIL_HOST, MAIL_PORT, MAIL_ENCRYPTION, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, MAIL_FROM_NAME, MAIL_TIMEOUT, MAIL_FALLBACK_MAIL`. Valores de servidor (SetEnv) têm precedência sobre o `.env`.
 
 - **URLs**: sempre `APP_URL` (nunca `$_SERVER['HTTP_HOST']`). Domínio canônico `https://irananatural.com.br`; www e http redirecionam 301 em `public/.htaccess` e `public/admin/.htaccess`.
 - **Sitemap**: gerado por `SitemapController` em `/sitemap.xml` (não existe arquivo estático).
