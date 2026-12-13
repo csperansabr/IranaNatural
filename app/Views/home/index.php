@@ -1,13 +1,58 @@
 <?php use App\Core\Helper; ?>
 
-<!-- ===== HERO / BANNER ===== -->
-<section class="hero" id="hero">
-    <?php if (!empty($banners)):
-          $b = $banners[0]; ?>
+<?php $videoBase = APP_URL . '/assets/video/irana-manifesto'; ?>
+<!-- ===== VÍDEO EM DESTAQUE (manifesto da marca) ===== -->
+<section class="video-destaque" id="hero" aria-labelledby="video-destaque-titulo">
+    <div class="container video-destaque-grid">
+        <div class="video-destaque-texto">
+            <span class="label-small">Feito à mão, de geração em geração</span>
+            <h1 id="video-destaque-titulo">Saberes que atravessam gerações</h1>
+            <p>Chás, incensos e banhos de ervas produzidos com ingredientes selecionados, carinho e o respeito que aprendemos com quem veio antes de nós. Para acolher o seu momento e ressignificar o seu dia.</p>
+            <div class="video-destaque-acoes">
+                <a href="<?= APP_URL ?>/produtos" class="btn btn-light">Conhecer produtos</a>
+                <a href="<?= APP_URL ?>/sobre" class="video-destaque-link">Nossa história →</a>
+            </div>
+            <ul class="video-destaque-selos">
+                <li>100% natural</li>
+                <li>Produção artesanal</li>
+                <li>Ingredientes selecionados</li>
+            </ul>
+        </div>
+
+        <figure class="video-destaque-midia">
+            <div class="video-destaque-frame">
+                <video class="video-destaque-player" data-video-destaque
+                       muted loop playsinline preload="none" controls
+                       poster="<?= $videoBase ?>-16x9-poster.jpg"
+                       data-poster-mobile="<?= $videoBase ?>-9x16-poster.jpg"
+                       aria-label="Vídeo de apresentação da Iraná Natural">
+                    <source src="<?= $videoBase ?>-9x16.mp4" type="video/mp4" media="(max-width: 767px)">
+                    <source src="<?= $videoBase ?>-16x9.mp4" type="video/mp4">
+                </video>
+                <div class="video-destaque-controles" hidden>
+                    <button type="button" class="video-btn" data-video-play aria-label="Pausar vídeo">
+                        <svg class="ico-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+                        <svg class="ico-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+                    </button>
+                    <button type="button" class="video-btn video-btn-som" data-video-som aria-pressed="false">
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 5V4L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+                        <span>Ativar som</span>
+                    </button>
+                </div>
+            </div>
+            <figcaption class="sr-only">Chás, incensos e ervas Iraná Natural: saberes que atravessam gerações, feitos à mão com carinho e intenção.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<?php if (!empty($banners)):
+      $b = $banners[0]; ?>
+<!-- ===== BANNER (cadastrado no admin) ===== -->
+<section class="hero">
     <div class="banner-hero"<?= $b['imagem'] ? ' style="background-image:url(' . Helper::upload($b['imagem']) . ')"' : '' ?>>
         <div class="banner-overlay">
             <?php if ($b['titulo']): ?>
-            <h1 class="banner-title"><?= htmlspecialchars($b['titulo'], ENT_QUOTES, 'UTF-8') ?></h1>
+            <h2 class="banner-title"><?= htmlspecialchars($b['titulo'], ENT_QUOTES, 'UTF-8') ?></h2>
             <?php endif; ?>
             <?php if ($b['subtitulo']): ?>
             <p class="banner-subtitle"><?= htmlspecialchars($b['subtitulo'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -15,17 +60,8 @@
             <a href="<?= APP_URL ?>/produtos" class="btn btn-light">Conhecer produtos</a>
         </div>
     </div>
-    <?php else: ?>
-    <div class="hero-default">
-        <div class="hero-default-content">
-            <div class="hero-leaf-dec">✦</div>
-            <h1>Natureza em cada detalhe</h1>
-            <p>Produtos artesanais feitos com ervas, resinas e intenção — para o corpo, a mente e o espírito.</p>
-            <a href="<?= APP_URL ?>/produtos" class="btn btn-primary">Ver produtos</a>
-        </div>
-    </div>
-    <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <!-- ===== SOBRE RESUMO ===== -->
 <section class="section-sobre-resumo">

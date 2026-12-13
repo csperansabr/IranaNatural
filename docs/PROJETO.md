@@ -1295,3 +1295,30 @@ URL do feed (copiar/abrir), download do XML, contadores (no feed / com avisos / 
 
 ### Rollback
 Remover a rota `feed/google.xml` (ou desmarcar "Feed ativo" no admin, que publica o XML sem itens) e reverter o commit. Banco: bloco ROLLBACK da migration.
+
+## Sprint v8.5 — Vídeo manifesto em destaque na home (2026-12-13)
+
+### Objetivo
+Abrir a página inicial com o vídeo da marca ("Saberes que atravessam gerações", 30 s, o mesmo roteiro do Reels) para transmitir acolhimento e confiança e levar o visitante aos produtos.
+
+### O que mudou
+- `app/Views/home/index.php`: nova seção `.video-destaque` no topo (texto + CTAs "Conhecer produtos" / "Nossa história" + vídeo). O hero padrão ("Natureza em cada detalhe") saiu; um banner ativo no admin continua aparecendo logo abaixo do vídeo (título passou de `h1` para `h2`, já que o `h1` da página é o da seção de vídeo).
+- `app/Controllers/HomeController.php`: `schema` JSON-LD `VideoObject` (SEO de vídeo).
+- `public/assets/css/style.css`: estilos `.video-destaque*`, `.video-btn`, `.sr-only`.
+- `public/assets/js/main.js`: toca sem som quando o vídeo aparece na tela (IntersectionObserver), pausa fora dela, botões pausar/reproduzir e "Ativar som" (com som reinicia do começo). Com `prefers-reduced-motion` ou economia de dados não há autoplay: ficam os controles nativos e `preload="none"`. Sem JS também ficam os controles nativos. Se o navegador bloquear o autoplay, volta para os controles nativos.
+- `public/assets/video/` (novos, versionados): `irana-manifesto-16x9.mp4` (1280x720, ~2,5 MB) para telas ≥ 768 px, `irana-manifesto-9x16.mp4` (720x1280, ~2,9 MB) para celular, e os posters `.jpg` de cada um. H.264 + AAC 96 kbps, `faststart`. A escolha é por `<source media>`; o poster do celular é trocado via JS.
+- Trilha: música ambiente original gerada por código (sem licença de terceiros). Fontes do vídeo (roteiro, scripts de render) ficam fora do repositório, na pasta de marketing do projeto.
+
+### Banco
+Nenhuma alteração.
+
+### Testes (2026-12-13)
+- `php -l` nos PHP alterados; `node --check` no `main.js`.
+- Render da home com dados vazios no servidor embutido do PHP + Chrome headless em 1440x900 e 390x844: vídeo certo carregado em cada largura (16:9 / 9:16), autoplay mudo e botões visíveis.
+
+### Pós-deploy
+- CSS e JS não têm versão na URL: limpar o cache do Cloudflare (ou ao menos `style.css`, `main.js`) depois de subir.
+- Conferir a home no celular e no desktop.
+
+### Rollback
+Reverter o commit (volta o hero padrão). Os arquivos de `public/assets/video/` podem ficar no servidor sem efeito.

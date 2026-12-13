@@ -272,3 +272,83 @@ document.querySelectorAll('.toggle-password').forEach(btn => {
         input.type = input.type === 'password' ? 'text' : 'password';
     });
 });
+
+// ---- Vídeo em destaque na home (v8.5) ----
+// Toca sem som quando aparece na tela e pausa fora dela. Não dá autoplay com
+// "reduzir movimento" ou economia de dados: o usuário toca pelo controle nativo.
+(function () {
+    const video = document.querySelector('[data-video-destaque]');
+    if (!video) return;
+
+    const mobile = window.matchMedia('(max-width: 767px)');
+    if (mobile.matches && video.dataset.posterMobile) {
+        video.poster = video.dataset.posterMobile;
+    }
+
+    const reduzir  = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const economia = !!(navigator.connection && navigator.connection.saveData);
+    if (reduzir || economia) return; // mantém controles nativos e preload="none"
+
+    const controles = video.parentElement.querySelector('.video-destaque-controles');
+    const btnPlay   = controles && controles.querySelector('[data-video-play]');
+    const btnSom    = controles && controles.querySelector('[data-video-som]');
+
+    video.removeAttribute('controls');
+    video.muted = true;
+    video.preload = 'metadata';
+    if (controles) controles.hidden = false;
+
+    let pausadoPeloUsuario = false;
+
+    function atualizarBotoes() {
+        if (btnPlay) {
+            btnPlay.classList.toggle('is-paused', video.paused);
+            btnPlay.setAttribute('aria-label', video.paused ? 'Reproduzir vídeo' : 'Pausar vídeo');
+        }
+        if (btnSom) {
+            btnSom.setAttribute('aria-pressed', String(!video.muted));
+            btnSom.querySelector('span').textContent = video.muted ? 'Ativar som' : 'Desativar som';
+        }
+    }
+
+    function tocar() {
+        const p = video.play();
+        if (p && p.catch) {
+            p.catch(function () { // autoplay bloqueado: volta aos controles nativos
+                video.setAttribute('controls', '');
+                if (controles) controles.hidden = true;
+            });
+        }
+    }
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entradas) {
+            entradas.forEach(function (e) {
+                if (e.isIntersecting && e.intersectionRatio >= 0.35) {
+                    if (!pausadoPeloUsuario) tocar();
+                } else if (!video.paused) {
+                    video.pause();
+                }
+            });
+        }, { threshold: [0, 0.35] }).observe(video);
+    } else {
+        tocar();
+    }
+
+    if (btnPlay) btnPlay.addEventListener('click', function () {
+        if (video.paused) { pausadoPeloUsuario = false; tocar(); }
+        else { pausadoPeloUsuario = true; video.pause(); }
+    });
+    if (btnSom) btnSom.addEventListener('click', function () {
+        video.muted = !video.muted;
+        if (!video.muted) {
+            if (video.currentTime > 1) video.currentTime = 0; // com som, começa do início
+            pausadoPeloUsuario = false;
+            tocar();
+        }
+        atualizarBotoes();
+    });
+    video.addEventListener('play', atualizarBotoes);
+    video.addEventListener('pause', atualizarBotoes);
+    atualizarBotoes();
+})();

@@ -20,6 +20,17 @@ class HomeController extends Controller
             'title'       => APP_NAME . ' — ' . APP_SLOGAN,
             'description' => 'Produtos naturais artesanais: incensos, chás, banhos de ervas, escalda pés e tabacos. Feitos com amor e intenção.',
             'url'         => APP_URL,
+            'schema'      => json_encode([
+                '@context'     => 'https://schema.org',
+                '@type'        => 'VideoObject',
+                'name'         => 'Iraná Natural — Saberes que atravessam gerações',
+                'description'  => 'Chás, incensos e banhos de ervas feitos à mão, com ingredientes selecionados e o respeito que vem da ancestralidade.',
+                'thumbnailUrl' => APP_URL . '/assets/video/irana-manifesto-16x9-poster.jpg',
+                'contentUrl'   => APP_URL . '/assets/video/irana-manifesto-16x9.mp4',
+                'uploadDate'   => '2026-12-13',
+                'duration'     => 'PT30S',
+                'publisher'    => ['@type' => 'Organization', 'name' => APP_NAME, 'url' => APP_URL],
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG),
         ];
 
         $this->render('home/index', compact('banners', 'categorias', 'destaques', 'depoimentos', 'meta'));
