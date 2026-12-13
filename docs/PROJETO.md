@@ -1306,7 +1306,7 @@ Abrir a página inicial com o vídeo da marca ("Saberes que atravessam geraçõe
 - `app/Controllers/HomeController.php`: `schema` JSON-LD `VideoObject` (SEO de vídeo).
 - `public/assets/css/style.css`: estilos `.video-destaque*`, `.video-btn`, `.sr-only`.
 - `public/assets/js/main.js`: toca sem som quando o vídeo aparece na tela (IntersectionObserver), pausa fora dela, botões pausar/reproduzir e "Ativar som" (com som reinicia do começo). Com `prefers-reduced-motion` ou economia de dados não há autoplay: ficam os controles nativos e `preload="none"`. Sem JS também ficam os controles nativos. Se o navegador bloquear o autoplay, volta para os controles nativos.
-- `public/assets/video/` (novos, versionados): `irana-manifesto-16x9.mp4` (1280x720, ~2,5 MB) para telas ≥ 768 px, `irana-manifesto-9x16.mp4` (720x1280, ~2,9 MB) para celular, e os posters `.jpg` de cada um. H.264 + AAC 96 kbps, `faststart`. A escolha é por `<source media>`; o poster do celular é trocado via JS.
+- `public/assets/video/` (novos, versionados): `irana-manifesto-16x9.mp4` (1280x720, ~2,4 MB) para telas ≥ 768 px, `irana-manifesto-9x16.mp4` (720x1280, ~2,9 MB) para celular, e os posters `.jpg` de cada um (primeiro quadro, sem o fade de entrada para o loop não piscar em preto). H.264 + AAC 96 kbps, `faststart`. A escolha é por `<source media>`; o poster do celular é trocado via JS.
 - Trilha: música ambiente original gerada por código (sem licença de terceiros). Fontes do vídeo (roteiro, scripts de render) ficam fora do repositório, na pasta de marketing do projeto.
 
 ### Banco
