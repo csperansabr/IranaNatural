@@ -64,6 +64,8 @@ class CategoriasController extends AdminController
         }
 
         if ($id) {
+            // v8.6: o slug é a URL pública da categoria; renomear não pode mudá-la.
+            unset($data['slug']);
             $this->model->update($id, $data);
             $this->flash('success', 'Categoria atualizada com sucesso.');
             $this->redirect("/admin/categorias/{$id}/editar");

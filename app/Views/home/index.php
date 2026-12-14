@@ -5,7 +5,7 @@
 <section class="video-destaque" id="hero" aria-labelledby="video-destaque-titulo">
     <div class="container video-destaque-grid">
         <div class="video-destaque-texto">
-            <span class="label-small">Feito à mão, de geração em geração</span>
+            <span class="label-small"><?= htmlspecialchars(\App\Services\SeoConteudo::HOME['linha_h1'], ENT_QUOTES, 'UTF-8') ?></span>
             <h1 id="video-destaque-titulo">Saberes que atravessam gerações</h1>
             <p>Chás, incensos e banhos de ervas produzidos com ingredientes selecionados, carinho e o respeito que aprendemos com quem veio antes de nós. Para acolher o seu momento e ressignificar o seu dia.</p>
             <div class="video-destaque-acoes">

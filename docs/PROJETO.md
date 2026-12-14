@@ -1322,3 +1322,36 @@ Nenhuma alteração.
 
 ### Rollback
 Reverter o commit (volta o hero padrão). Os arquivos de `public/assets/video/` podem ficar no servidor sem efeito.
+
+---
+
+## Sprint v8.6 — SEO das páginas, categorias e dados estruturados (2026-12-14)
+
+### Objetivo
+Aplicar a seção 5 do documento "Iraná Natural: SEO e presença digital (consolidado)" de 14/12/2026: títulos e meta descriptions por página, texto visível nas categorias e dados estruturados de loja e de trilha de navegação. Os textos de produto daquele documento foram alterados no banco pelo painel e não dependem deste deploy.
+
+### O que mudou
+- `app/Services/SeoConteudo.php` (novo): títulos e descrições da home, de `/produtos` e das categorias `banhos`, `incensos` e `chas` (H1, texto e "como preparar/usar"), indexados pelo slug. Categoria sem entrada continua usando `nome`/`descricao` do cadastro. Também monta o JSON-LD `OnlineStore` (com `hasMerchantReturnPolicy`: 7 dias, devolução por correio, frete por conta do cliente, conforme `/trocas`) e `BreadcrumbList`.
+- `app/Controllers/HomeController.php`: novo título/descrição (sem "escalda pés e tabacos") e JSON-LD `OnlineStore` além do `VideoObject`.
+- `app/Views/home/index.php`: linha acima do H1 passa a "Incensos, banhos de ervas e chás artesanais"; o H1 fica.
+- `app/Controllers/ProdutosController.php`: títulos/descrições de `/produtos` e das categorias; `BreadcrumbList` nas categorias (Produtos > Categoria) e nos produtos (Produtos > Categoria > Produto). Título de categoria sem texto próprio usa `tituloComMarca()` (sem sufixo duplicado). JSON-LD do produto agora com `JSON_HEX_TAG`.
+- `app/Views/produtos/index.php` + `style.css`: H1 da categoria vem do SEO ("Banhos de Ervas Artesanais" etc.) e a seção `.categoria-conteudo` mostra o texto depois da grade de produtos. A trilha visível continua com o nome curto.
+- `app/Views/layouts/default.php`: `$meta['schema']` aceita uma string JSON ou uma lista (um `<script type="application/ld+json">` por item).
+- `app/Admin/Controllers/ProdutosAdminController.php` e `CategoriasController.php`: **o slug deixa de ser regenerado ao editar**. Antes, salvar um produto ou categoria recriava o slug a partir do nome; renomear "Ascenção" para "Ascensão" mudaria a URL indexada. Agora o slug só é gerado na criação (mesma regra que o `Importador` já seguia).
+- `database/seeds/produtos.sql`: Desatar (id 5) com os textos novos (título, descrição SEO, curta e completa). Os demais produtos alterados em 14/12 não estão nesse seed.
+- `database/scripts/seo_2026_12_14_pendentes_painel.sql` (novo): roteiro **não executado** das edições que aguardam aprovação (Mateando, incensos, grafia Ascensão, Escalda Pés).
+
+### Banco
+Nenhuma alteração de estrutura. Os campos `seo_titulo`/`seo_descricao` em `categorias` sugeridos no documento não foram criados; os textos ficam em `SeoConteudo` até haver decisão.
+
+### Testes (2026-12-14)
+- `php -l` nos PHP alterados.
+- Render da home, `/produtos`, categorias e produto com modelos falsos (sem banco): `<title>`, meta description, H1, linha acima do H1, texto das categorias e JSON-LD conferidos; todos os blocos JSON-LD decodificam e o sufixo da marca não duplica.
+- Pendente após o deploy: Teste de pesquisa aprimorada do Google na home, em uma categoria e em um produto; conferir que o `/sitemap.xml` continua com as mesmas URLs.
+
+### Pós-deploy
+- Limpar o cache do Cloudflare (`style.css` sem versão na URL).
+- Search Console: solicitar indexação da home, `/produtos/banhos`, `/produtos/chas` e `/produtos/incensos`.
+
+### Rollback
+Reverter o commit. Nada no banco a desfazer.

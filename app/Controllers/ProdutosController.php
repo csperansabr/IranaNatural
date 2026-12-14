@@ -5,6 +5,7 @@ use App\Core\Controller;
 use App\Core\Helper;
 use App\Models\Produto;
 use App\Models\Categoria;
+use App\Services\SeoConteudo;
 
 class ProdutosController extends Controller
 {
@@ -23,8 +24,8 @@ class ProdutosController extends Controller
         $produtos   = $this->produto->allAtivos();
 
         $meta = [
-            'title'       => 'Produtos — ' . APP_NAME,
-            'description' => 'Conheça nossa linha de produtos naturais artesanais: incensos, chás, banhos de ervas e muito mais.',
+            'title'       => SeoConteudo::PRODUTOS['title'],
+            'description' => SeoConteudo::PRODUTOS['description'],
             'url'         => APP_URL . '/produtos',
         ];
 
@@ -39,13 +40,20 @@ class ProdutosController extends Controller
         $produtos   = $this->produto->allAtivos((int)$cat['id']);
         $categorias = $this->categoria->withProductCount();
 
+        // Textos de SEO da categoria (v8.6); sem entrada, usa o cadastro
+        $seoCat = SeoConteudo::categoria($catSlug);
+
         $meta = [
-            'title'       => $cat['nome'] . ' — ' . APP_NAME,
-            'description' => $cat['descricao'] ?: "Produtos da categoria {$cat['nome']} da Iraná Natural.",
+            'title'       => $seoCat['title'] ?? self::tituloComMarca($cat['nome']),
+            'description' => $seoCat['description'] ?? ($cat['descricao'] ?: "Produtos da categoria {$cat['nome']} da Iraná Natural."),
             'url'         => APP_URL . '/produtos/' . $catSlug,
+            'schema'      => SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
+                ['nome' => 'Produtos', 'url' => APP_URL . '/produtos'],
+                ['nome' => $cat['nome']],
+            ])),
         ];
 
-        $this->render('produtos/index', compact('cat', 'produtos', 'categorias', 'meta'));
+        $this->render('produtos/index', compact('cat', 'seoCat', 'produtos', 'categorias', 'meta'));
     }
 
     public function show(string $catSlug, string $slug): void
@@ -64,7 +72,7 @@ class ProdutosController extends Controller
             'url'         => APP_URL . '/produtos/' . $catSlug . '/' . $slug,
             'image'       => $imagemUrl,
             'og_type'     => 'product',
-            'schema'      => json_encode([
+            'schema'      => [SeoConteudo::jsonLd([
                 '@context'    => 'https://schema.org',
                 '@type'       => 'Product',
                 'name'        => $produto['nome'],
@@ -81,7 +89,11 @@ class ProdutosController extends Controller
                                         : 'https://schema.org/OutOfStock',
                     'seller'        => ['@type' => 'Organization', 'name' => APP_NAME],
                 ],
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ]), SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
+                ['nome' => 'Produtos', 'url' => APP_URL . '/produtos'],
+                ['nome' => $produto['categoria_nome'], 'url' => APP_URL . '/produtos/' . $catSlug],
+                ['nome' => $produto['nome']],
+            ]))],
         ];
 
         $this->render('produtos/show', compact('produto', 'imagens', 'relacionados', 'meta'));

@@ -93,6 +93,8 @@ class ProdutosAdminController extends AdminController
         }
 
         if ($id) {
+            // v8.6: o slug é a URL pública do produto; renomear não pode mudá-la (SEO, links e feed).
+            unset($data['slug']);
             $this->model->update($id, $data);
             $this->model->recalcularCusto($id);
         } else {

@@ -6,6 +6,7 @@ use App\Models\Produto;
 use App\Models\Categoria;
 use App\Models\Banner;
 use App\Models\Depoimento;
+use App\Services\SeoConteudo;
 
 class HomeController extends Controller
 {
@@ -17,10 +18,10 @@ class HomeController extends Controller
         $depoimentos = (new Depoimento())->ativos();
 
         $meta = [
-            'title'       => APP_NAME . ' — ' . APP_SLOGAN,
-            'description' => 'Produtos naturais artesanais: incensos, chás, banhos de ervas, escalda pés e tabacos. Feitos com amor e intenção.',
+            'title'       => SeoConteudo::HOME['title'],
+            'description' => SeoConteudo::HOME['description'],
             'url'         => APP_URL,
-            'schema'      => json_encode([
+            'schema'      => [SeoConteudo::jsonLd(SeoConteudo::lojaJsonLd()), json_encode([
                 '@context'     => 'https://schema.org',
                 '@type'        => 'VideoObject',
                 'name'         => 'Iraná Natural — Saberes que atravessam gerações',
@@ -30,7 +31,7 @@ class HomeController extends Controller
                 'uploadDate'   => '2026-12-13',
                 'duration'     => 'PT30S',
                 'publisher'    => ['@type' => 'Organization', 'name' => APP_NAME, 'url' => APP_URL],
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)],
         ];
 
         $this->render('home/index', compact('banners', 'categorias', 'destaques', 'depoimentos', 'meta'));

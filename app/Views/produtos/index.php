@@ -12,7 +12,7 @@
             <span><?= htmlspecialchars($cat['nome'], ENT_QUOTES, 'UTF-8') ?></span>
             <?php endif; ?>
         </nav>
-        <h1><?= !empty($cat) ? htmlspecialchars($cat['nome'], ENT_QUOTES, 'UTF-8') : 'Todos os Produtos' ?></h1>
+        <h1><?= !empty($cat) ? htmlspecialchars($seoCat['h1'] ?? $cat['nome'], ENT_QUOTES, 'UTF-8') : 'Todos os Produtos' ?></h1>
         <?php if (!empty($cat) && $cat['descricao']): ?>
         <p class="page-hero-desc"><?= htmlspecialchars($cat['descricao'], ENT_QUOTES, 'UTF-8') ?></p>
         <?php endif; ?>
@@ -114,3 +114,16 @@
         </div>
     </div>
 </section>
+
+<?php if (!empty($seoCat)): ?>
+<!-- Texto da categoria (SEO v8.6, conteúdo em App\Services\SeoConteudo) -->
+<section class="categoria-conteudo">
+    <div class="container categoria-conteudo__inner">
+        <?php foreach ($seoCat['texto'] as $paragrafo): ?>
+        <p><?= htmlspecialchars($paragrafo, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endforeach; ?>
+        <h2><?= htmlspecialchars($seoCat['uso_titulo'], ENT_QUOTES, 'UTF-8') ?></h2>
+        <p><?= htmlspecialchars($seoCat['uso'], ENT_QUOTES, 'UTF-8') ?></p>
+    </div>
+</section>
+<?php endif; ?>

@@ -20,8 +20,10 @@
     <meta property="og:locale"      content="pt_BR">
 
     <?php if (!empty($meta['schema'])): ?>
-    <!-- Schema.org Structured Data -->
-    <script type="application/ld+json"><?= $meta['schema'] ?></script>
+    <!-- Schema.org Structured Data (string JSON ou lista de strings JSON, um bloco por item) -->
+    <?php foreach ((array)$meta['schema'] as $_schema): ?>
+    <script type="application/ld+json"><?= $_schema ?></script>
+    <?php endforeach; ?>
     <?php endif; ?>
 
     <!-- Fonts -->

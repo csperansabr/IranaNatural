@@ -6,7 +6,7 @@ Guia de contexto para o Claude trabalhar neste repositório. Documentação téc
 
 E-commerce artesanal de produtos naturais (incensos, chás, banhos de erva, escalda-pés) com painel administrativo integrado (pedidos, vendas, clientes, produtos, estoque, insumos, ficha técnica, produção, compras, importação CSV/XLSX).
 
-- Versão atual: **8.0** (onboarding de admin via convite + 2FA obrigatório).
+- Versão atual: **8.6** (SEO de páginas e categorias; ver histórico de sprints em `docs/PROJETO.md`).
 - Idioma do código, comentários, UI e commits: **português (pt-BR)**. Responder sempre em português.
 
 ## Stack e ambientes
