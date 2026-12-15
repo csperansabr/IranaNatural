@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS categorias (
     nome       VARCHAR(100)  NOT NULL,
     slug       VARCHAR(110)  NOT NULL UNIQUE,
     descricao  TEXT,
+    seo_titulo    VARCHAR(70)  NULL, -- v8.6 título SEO da categoria
+    seo_descricao VARCHAR(160) NULL, -- v8.6 meta description da categoria
     google_categoria_id INT UNSIGNED NULL, -- v8.4 taxonomia Google
     imagem     VARCHAR(255),
     ativo      TINYINT(1)    NOT NULL DEFAULT 1,

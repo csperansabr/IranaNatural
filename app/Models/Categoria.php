@@ -17,6 +17,21 @@ class Categoria extends Model
         return $this->queryOne("SELECT * FROM categorias WHERE slug = ? AND ativo = 1", [$slug]);
     }
 
+    /** v8.6: true quando a migration v8.6 (seo_titulo/seo_descricao) já foi aplicada. */
+    public function temColunasSeo(): bool
+    {
+        static $existe = null;
+        if ($existe === null) {
+            $row = $this->queryOne(
+                "SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'categorias'
+                    AND COLUMN_NAME IN ('seo_titulo', 'seo_descricao')"
+            );
+            $existe = (int) ($row['n'] ?? 0) === 2;
+        }
+        return $existe;
+    }
+
     public function withProductCount(): array
     {
         return $this->query(

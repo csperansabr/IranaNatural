@@ -131,10 +131,10 @@ SELECT id, nome, seo_titulo, descricao_curta, tags, descricao_completa
 -- WHERE id = 15 AND slug = 'ascencao';
 
 -- -----------------------------------------------------------------------------
--- 4. Categoria Escalda Pés sem produtos — seção 5.4. Aguarda confirmação.
+-- 4. Categoria Escalda Pés — seção 5.4. DECIDIDO em 14/12: NÃO ocultar.
 -- -----------------------------------------------------------------------------
--- Desativar oculta a categoria do menu lateral e a URL passa a dar 404.
--- UPDATE categorias SET ativo = 0 WHERE slug = 'escalda-pes';
+-- Os produtos serão cadastrados em breve. Quando entrarem, preencher no painel o
+-- Título SEO e a Descrição SEO da categoria (campos da migration v8.6).
 
 -- -----------------------------------------------------------------------------
 -- 5. Produto "Tranquilidade" (id 21, Tabacos) — seção 6. Sem SQL.

@@ -40,12 +40,16 @@ class ProdutosController extends Controller
         $produtos   = $this->produto->allAtivos((int)$cat['id']);
         $categorias = $this->categoria->withProductCount();
 
-        // Textos de SEO da categoria (v8.6); sem entrada, usa o cadastro
+        // SEO da categoria (v8.6): campos do painel > texto padrão do código > nome/descrição do cadastro
         $seoCat = SeoConteudo::categoria($catSlug);
+        $titulo = trim((string)($cat['seo_titulo'] ?? ''));
+        $descr  = trim((string)($cat['seo_descricao'] ?? ''));
 
         $meta = [
-            'title'       => $seoCat['title'] ?? self::tituloComMarca($cat['nome']),
-            'description' => $seoCat['description'] ?? ($cat['descricao'] ?: "Produtos da categoria {$cat['nome']} da Iraná Natural."),
+            'title'       => $titulo !== '' ? self::tituloComMarca($titulo)
+                             : ($seoCat['title'] ?? self::tituloComMarca($cat['nome'])),
+            'description' => $descr !== '' ? $descr
+                             : ($seoCat['description'] ?? ($cat['descricao'] ?: "Produtos da categoria {$cat['nome']} da Iraná Natural.")),
             'url'         => APP_URL . '/produtos/' . $catSlug,
             'schema'      => SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
                 ['nome' => 'Produtos', 'url' => APP_URL . '/produtos'],

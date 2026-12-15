@@ -5,8 +5,9 @@ namespace App\Services;
  * Textos de SEO das páginas institucionais e de categoria (v8.6).
  *
  * Fonte: "Iraná Natural: SEO e presença digital (consolidado)", 14/12/2026, seções 5.1 e 5.2.
- * O cadastro de categorias não tem campos de SEO (só nome, ordem, descricao, imagem, ativo),
- * por isso os textos ficam aqui, indexados pelo slug. Categoria sem entrada usa o cadastro.
+ * Categorias: o título e a descrição SEO preenchidos no painel (migration v8.6) têm
+ * prioridade; os daqui são o padrão quando o campo está vazio. H1 e texto visível da
+ * categoria ficam só aqui, indexados pelo slug. Categoria sem entrada usa o cadastro.
  *
  * Os títulos já trazem a marca: o layout não acrescenta sufixo.
  */

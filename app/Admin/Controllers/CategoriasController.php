@@ -25,7 +25,8 @@ class CategoriasController extends AdminController
         }
         $categoria = null;
         $flash = $this->getFlash();
-        $this->render('categorias/form', compact('categoria', 'flash'));
+        $temSeo = $this->model->temColunasSeo();
+        $this->render('categorias/form', compact('categoria', 'flash', 'temSeo'));
     }
 
     public function editar(int $id): void
@@ -38,7 +39,8 @@ class CategoriasController extends AdminController
             return;
         }
         $flash = $this->getFlash();
-        $this->render('categorias/form', compact('categoria', 'flash'));
+        $temSeo = $this->model->temColunasSeo();
+        $this->render('categorias/form', compact('categoria', 'flash', 'temSeo'));
     }
 
     private function salvar(?int $id = null): void
@@ -56,6 +58,12 @@ class CategoriasController extends AdminController
 
         $slug = Helper::slug($nome);
         $data = ['nome' => $nome, 'slug' => $slug, 'descricao' => $desc, 'ordem' => $ordem, 'ativo' => $ativo];
+
+        // SEO (v8.6) — só grava se a migration v8.6 já foi aplicada
+        if ($this->model->temColunasSeo()) {
+            $data['seo_titulo']    = mb_substr(trim($_POST['seo_titulo'] ?? ''), 0, 70) ?: null;
+            $data['seo_descricao'] = mb_substr(trim($_POST['seo_descricao'] ?? ''), 0, 160) ?: null;
+        }
 
         // Imagem
         if (!empty($_FILES['imagem']['name'])) {

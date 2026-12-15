@@ -505,7 +505,7 @@ Caso alguma proteção quebre funcionalidade em produção:
 | `usuarios` | Administradores do painel (bcrypt) |
 | `clientes` | Compradores cadastrados; campo `senha_alterada_em TIMESTAMP` registra último troca de senha |
 | `produtos` | Catálogo de produtos com dimensões e preços; v8.4: `gtin`, `marca`, `google_feed` |
-| `categorias` | Categorias de produtos; v8.4: `google_categoria_id` (taxonomia Google) |
+| `categorias` | Categorias de produtos; v8.4: `google_categoria_id` (taxonomia Google); v8.6: `seo_titulo`, `seo_descricao` |
 | `pedidos` | Pedidos com status, frete, desconto PIX |
 | `pedido_itens` | Itens do pedido (preço já com desconto PIX) |
 | `pagamentos` | Transações InfinitePay (idempotência) |
@@ -735,6 +735,7 @@ GET      /admin/google-shopping/baixar  Download do XML do feed
 - [ ] Rodar migrations pendentes em ordem: `migration_v6_1_email.sql`, `v6_2_historico.sql`, `v6_3_separando.sql`, `v6_4_senha_cliente.sql`, `v6_7_handle_pagamento.sql`
 - [ ] Cadastrar tokens Melhor Envio de produção em `/admin/configuracoes`
 - [ ] (v8.4) Rodar `database/migrations/migration_v8_4_google_merchant.sql` **antes** de subir o código da v8.4 (o código tolera a ausência, mas GTIN/marca/categorias Google só gravam depois dela)
+- [ ] (v8.6) Rodar `database/migrations/migration_v8_6_seo_categorias.sql` (o código tolera a ausência; os campos de SEO da categoria só aparecem no painel depois dela)
 - [ ] Gerar novo webhook secret: `php tools/gerar-webhook-secret.php`
 - [ ] Registrar URL do webhook no dashboard InfinitePay: `https://irananatural.com.br/webhook/infinitepay/{secret}`
 - [ ] Habilitar HTTPS redirect no `.htaccess` (descomentar 2 linhas)
@@ -1339,10 +1340,13 @@ Aplicar a seção 5 do documento "Iraná Natural: SEO e presença digital (conso
 - `app/Views/layouts/default.php`: `$meta['schema']` aceita uma string JSON ou uma lista (um `<script type="application/ld+json">` por item).
 - `app/Admin/Controllers/ProdutosAdminController.php` e `CategoriasController.php`: **o slug deixa de ser regenerado ao editar**. Antes, salvar um produto ou categoria recriava o slug a partir do nome; renomear "Ascenção" para "Ascensão" mudaria a URL indexada. Agora o slug só é gerado na criação (mesma regra que o `Importador` já seguia).
 - `database/seeds/produtos.sql`: Desatar (id 5) com os textos novos (título, descrição SEO, curta e completa). Os demais produtos alterados em 14/12 não estão nesse seed.
-- `database/scripts/seo_2026_12_14_pendentes_painel.sql` (novo): roteiro **não executado** das edições que aguardam aprovação (Mateando, incensos, grafia Ascensão, Escalda Pés).
+- `database/scripts/seo_2026_12_14_pendentes_painel.sql` (novo): roteiro **não executado** das edições de produto que aguardam aprovação (Mateando, incensos, grafia Ascensão).
 
 ### Banco
-Nenhuma alteração de estrutura. Os campos `seo_titulo`/`seo_descricao` em `categorias` sugeridos no documento não foram criados; os textos ficam em `SeoConteudo` até haver decisão.
+- `database/migrations/migration_v8_6_seo_categorias.sql` (aprovada pelo Cleiton em 14/12): `categorias.seo_titulo VARCHAR(70) NULL` e `categorias.seo_descricao VARCHAR(160) NULL`, idempotente, e preenche banhos, incensos e chás com os textos do documento só onde o campo está vazio. `database/schema.sql` atualizado.
+- Prioridade no site: campo do painel > padrão em `SeoConteudo` > nome/descrição do cadastro. Título sem a marca recebe " — Iraná Natural" (`tituloComMarca()`).
+- Painel (`/admin/categorias/{id}/editar`): campos "Título SEO" e "Descrição SEO", exibidos só depois da migration (`Categoria::temColunasSeo()`); antes dela o formulário avisa e não grava.
+- Escalda Pés continua ativa (produtos serão cadastrados); preencher o SEO dela no painel quando entrarem.
 
 ### Testes (2026-12-14)
 - `php -l` nos PHP alterados.
@@ -1354,4 +1358,4 @@ Nenhuma alteração de estrutura. Os campos `seo_titulo`/`seo_descricao` em `cat
 - Search Console: solicitar indexação da home, `/produtos/banhos`, `/produtos/chas` e `/produtos/incensos`.
 
 ### Rollback
-Reverter o commit. Nada no banco a desfazer.
+Reverter o commit. As colunas novas podem ficar no banco sem efeito; para removê-las, bloco de ROLLBACK da migration v8.6.
