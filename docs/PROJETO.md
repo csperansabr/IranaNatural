@@ -1354,7 +1354,7 @@ Aplicar a seção 5 do documento "Iraná Natural: SEO e presença digital (conso
 - Pendente após o deploy: Teste de pesquisa aprimorada do Google na home, em uma categoria e em um produto; conferir que o `/sitemap.xml` continua com as mesmas URLs.
 
 ### Pós-deploy
-- Limpar o cache do Cloudflare (`style.css` sem versão na URL).
+- Deploy feito em 2026-12-15. O layout passou a usar `style.css?v=` e `main.js?v=` (data de modificação do arquivo): cada deploy muda a URL, então não é mais preciso limpar o cache do Cloudflare nem esperar o cache do navegador (4 h).
 - Search Console: solicitar indexação da home, `/produtos/banhos`, `/produtos/chas` e `/produtos/incensos`.
 
 ### Rollback
