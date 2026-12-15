@@ -32,7 +32,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
 
     <!-- Estilos -->
-    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/style.css">
+    <!-- ?v= muda a cada deploy do arquivo: dispensa limpar cache do Cloudflare e do navegador -->
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/style.css?v=<?= @filemtime(PUBLIC_DIR . '/assets/css/style.css') ?: 1 ?>">
     <link rel="icon" type="image/png" href="<?= APP_URL ?>/assets/images/favicon.png">
 </head>
 <body>
@@ -161,6 +162,6 @@ $_active  = function(string $seg) use ($_navPath): string {
 </a>
 
 <script src="<?= APP_URL ?>/assets/js/masks.js"></script>
-<script src="<?= APP_URL ?>/assets/js/main.js"></script>
+<script src="<?= APP_URL ?>/assets/js/main.js?v=<?= @filemtime(PUBLIC_DIR . '/assets/js/main.js') ?: 1 ?>"></script>
 </body>
 </html>
