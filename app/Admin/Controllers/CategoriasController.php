@@ -67,19 +67,24 @@ class CategoriasController extends AdminController
 
         // Imagem
         if (!empty($_FILES['imagem']['name'])) {
-            $caminho = Helper::uploadFile($_FILES['imagem'], 'categorias');
-            if ($caminho) $data['imagem'] = $caminho;
+            $img = Helper::uploadImagem($_FILES['imagem'], 'categorias', 'categoria-' . $slug, $erroImg);
+            if ($img) {
+                $data['imagem'] = $img['caminho'];
+            } else {
+                // Salva os demais campos e avisa; a imagem anterior é mantida.
+                $avisoImg = 'Imagem não enviada: ' . ($erroImg ?? 'arquivo inválido') . '.';
+            }
         }
 
         if ($id) {
             // v8.6: o slug é a URL pública da categoria; renomear não pode mudá-la.
             unset($data['slug']);
             $this->model->update($id, $data);
-            $this->flash('success', 'Categoria atualizada com sucesso.');
+            $this->flash(isset($avisoImg) ? 'error' : 'success', isset($avisoImg) ? 'Categoria atualizada com sucesso. ' . $avisoImg : 'Categoria atualizada com sucesso.');
             $this->redirect("/admin/categorias/{$id}/editar");
         } else {
             $newId = $this->model->insert($data);
-            $this->flash('success', 'Categoria criada com sucesso.');
+            $this->flash(isset($avisoImg) ? 'error' : 'success', isset($avisoImg) ? 'Categoria criada com sucesso. ' . $avisoImg : 'Categoria criada com sucesso.');
             $this->redirect("/admin/categorias/{$newId}/editar");
         }
     }

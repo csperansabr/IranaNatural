@@ -51,17 +51,22 @@ class DepoimentosController extends AdminController
         $data = ['nome' => $nome, 'texto' => $texto, 'avaliacao' => $avaliacao, 'ordem' => $ordem, 'ativo' => $ativo];
 
         if (!empty($_FILES['foto']['name'])) {
-            $caminho = Helper::uploadFile($_FILES['foto'], 'depoimentos');
-            if ($caminho) $data['foto'] = $caminho;
+            $img = Helper::uploadImagem($_FILES['foto'], 'depoimentos', 'depoimento-' . $nome, $erroImg);
+            if ($img) {
+                $data['foto'] = $img['caminho'];
+            } else {
+                // Salva os demais campos e avisa; a imagem anterior é mantida.
+                $avisoImg = 'Foto não enviada: ' . ($erroImg ?? 'arquivo inválido') . '.';
+            }
         }
 
         if ($id) {
             $this->model->update($id, $data);
-            $this->flash('success', 'Depoimento atualizado.');
+            $this->flash(isset($avisoImg) ? 'error' : 'success', isset($avisoImg) ? 'Depoimento atualizado. ' . $avisoImg : 'Depoimento atualizado.');
             $this->redirect("/admin/depoimentos/{$id}/editar");
         } else {
             $newId = $this->model->insert($data);
-            $this->flash('success', 'Depoimento criado.');
+            $this->flash(isset($avisoImg) ? 'error' : 'success', isset($avisoImg) ? 'Depoimento criado. ' . $avisoImg : 'Depoimento criado.');
             $this->redirect("/admin/depoimentos/{$newId}/editar");
         }
     }

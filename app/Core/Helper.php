@@ -95,6 +95,62 @@ class Helper
         return APP_URL . '/uploads/' . ltrim($path, '/');
     }
 
+    /**
+     * URL da variante WebP otimizada (v8.9) com lado maior $lado, quando ela existe;
+     * senão a URL do próprio arquivo. Fotos antigas (sem variantes) continuam funcionando.
+     */
+    public static function uploadOtimizado(?string $path, int $lado): string
+    {
+        $path = ltrim((string) $path, '/');
+        if ($path === '') return self::upload('');
+        static $existe = [];
+        $variante = Imagem::caminhoVariante($path, $lado);
+        $existe[$variante] ??= is_file(UPLOAD_DIR . $variante);
+        return self::upload($existe[$variante] ? $variante : $path);
+    }
+
+    /**
+     * Upload de imagem com otimização (v8.9): valida como uploadFile() e gera o JPEG mestre
+     * + variantes WebP com nome padronizado ({texto}-{6 hex}). Sem GD no servidor,
+     * cai no upload original sem processamento.
+     *
+     * @return array{caminho:string,largura:?int,altura:?int,avisos:array}|null
+     */
+    public static function uploadImagem(array $file, string $subdir, string $texto, ?string &$erro = null): ?array
+    {
+        $erro = null;
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            $erro = in_array($file['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                ? 'arquivo maior que o limite de upload do servidor'
+                : 'falha no envio do arquivo';
+            return null;
+        }
+        $allowed = ['jpg', 'jpeg', 'png', 'webp'];
+        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, $allowed, true)) { $erro = 'formato não aceito (use JPG, PNG ou WEBP)'; return null; }
+        if ($file['size'] > Imagem::TAMANHO_MAXIMO) { $erro = 'arquivo maior que 10 MB'; return null; }
+        if (!self::isMimePermitted(self::detectMimeType($file['tmp_name']), $allowed)) {
+            $erro = 'o conteúdo do arquivo não é uma imagem válida';
+            return null;
+        }
+        if (!is_uploaded_file($file['tmp_name'])) { $erro = 'arquivo de upload inválido'; return null; }
+
+        if (!Imagem::disponivel()) {
+            $caminho = self::uploadFile($file, $subdir);
+            if (!$caminho) { $erro = 'falha ao gravar o arquivo'; return null; }
+            return ['caminho' => $caminho, 'largura' => null, 'altura' => null, 'avisos' => []];
+        }
+
+        $r = Imagem::processar($file['tmp_name'], $subdir, $texto, $erro);
+        if (!$r) return null;
+        return [
+            'caminho' => $r['caminho'],
+            'largura' => $r['largura'],
+            'altura'  => $r['altura'],
+            'avisos'  => Imagem::$avisos,
+        ];
+    }
+
     public static function whatsapp(string $msg = ''): string
     {
         $msg = $msg ?: WHATSAPP_MSG;

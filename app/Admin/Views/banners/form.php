@@ -13,7 +13,7 @@
             <div class="adm-form-group">
                 <label>Imagem do Banner <?= !$banner ? '*' : '' ?></label>
                 <input type="file" name="imagem" accept="image/jpeg,image/png,image/webp" <?= !$banner ? 'required' : '' ?>>
-                <div class="adm-hint">Tamanho recomendado: 1600×600px. JPG/PNG/WEBP. Máx 5MB.</div>
+                <div class="adm-hint">Tamanho recomendado: 1920×720px. JPG/PNG/WEBP. Máx 10 MB (otimizada automaticamente).</div>
                 <?php if ($banner && $banner['imagem']): ?>
                 <img src="<?= Helper::upload($banner['imagem']) ?>" alt="" style="margin-top:0.75rem;max-height:100px;border-radius:4px">
                 <?php endif; ?>

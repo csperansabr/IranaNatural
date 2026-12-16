@@ -48,7 +48,7 @@ $pageTitle = $categoria ? 'Editar Categoria' : 'Nova Categoria'; ?>
             <div class="adm-form-group">
                 <label>Imagem da categoria</label>
                 <input type="file" name="imagem" accept="image/jpeg,image/png,image/webp">
-                <div class="adm-hint">JPG, PNG ou WEBP. Máx 5MB. Proporção recomendada: 4:3.</div>
+                <div class="adm-hint">JPG, PNG ou WEBP. Máx 10 MB (otimizada automaticamente). Proporção recomendada: 4:3.</div>
                 <?php if (!empty($categoria['imagem'])): ?>
                 <div style="margin-top:0.75rem">
                     <img src="<?= Helper::upload($categoria['imagem']) ?>" alt="" style="height:80px;border-radius:4px">

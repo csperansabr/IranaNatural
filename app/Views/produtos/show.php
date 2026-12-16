@@ -24,7 +24,7 @@
             <?php if (!empty($imagens)):
                   $multiImg = count($imagens) > 1; ?>
             <div class="galeria-main" id="galeria-main">
-                <img src="<?= Helper::upload($imagens[0]['caminho']) ?>"
+                <img src="<?= Helper::uploadOtimizado($imagens[0]['caminho'], 1200) ?>"
                      alt="<?= htmlspecialchars($produto['nome'], ENT_QUOTES, 'UTF-8') ?>"
                      id="galeria-img-principal"
                      fetchpriority="high"
@@ -47,9 +47,9 @@
             <div class="galeria-thumbs">
                 <?php foreach ($imagens as $i => $img): ?>
                 <button class="galeria-thumb <?= $i === 0 ? 'active' : '' ?>"
-                        data-src="<?= Helper::upload($img['caminho']) ?>"
+                        data-src="<?= Helper::uploadOtimizado($img['caminho'], 1200) ?>"
                         aria-label="Ver imagem <?= $i + 1 ?>">
-                    <img src="<?= Helper::upload($img['caminho']) ?>"
+                    <img src="<?= Helper::uploadOtimizado($img['caminho'], 400) ?>"
                          alt="Imagem <?= $i + 1 ?> de <?= htmlspecialchars($produto['nome'], ENT_QUOTES, 'UTF-8') ?>"
                          loading="lazy"
                          onerror="this.onerror=null;this.src='<?= APP_URL ?>/assets/images/placeholder.svg'">
@@ -182,7 +182,7 @@
             <div class="produto-card">
                 <a href="<?= APP_URL ?>/produtos/<?= $produto['categoria_slug'] ?>/<?= $rel['slug'] ?>" class="produto-card-img-wrap">
                     <?php if (!empty($rel['imagem_principal'])): ?>
-                    <img src="<?= Helper::upload($rel['imagem_principal']) ?>"
+                    <img src="<?= Helper::uploadOtimizado($rel['imagem_principal'], 800) ?>"
                          alt="<?= htmlspecialchars($rel['nome'], ENT_QUOTES, 'UTF-8') ?>"
                          loading="lazy"
                          onerror="this.onerror=null;this.src='<?= APP_URL ?>/assets/images/placeholder.svg'">

@@ -245,6 +245,37 @@ $servicosAtivos = array_filter(array_map('intval', explode(',', $config['frete_s
     </div>
 </div>
 
+<?php
+// v8.9 — Diagnóstico das extensões de imagem do servidor (somente leitura)
+$sim = fn(bool $v) => $v ? '<span style="color:#2C5F2E;font-weight:700">sim</span>' : '<span style="color:#C53030;font-weight:700">não</span>';
+?>
+<div class="adm-card" id="imagens" style="max-width:680px;margin:2rem 0 1.5rem">
+    <div class="adm-card-header">
+        <span class="adm-card-title">Imagens (processamento no servidor)</span>
+    </div>
+    <div class="adm-card-body">
+        <p style="font-size:0.85rem;color:#555;margin-top:0">
+            Os uploads do painel são redimensionados para JPEG (lado maior 1600 px nos produtos) e,
+            havendo suporte a WebP, ganham versões WebP de 1200/800/400 px usadas nas páginas.
+            Sem WebP, só o JPEG é gerado. Sem GD, o arquivo é salvo como foi enviado.
+        </p>
+        <table class="adm-table" style="font-size:0.88rem">
+            <tr><td>GD (processamento)</td><td><?= $sim($imagem['gd'] && $imagem['jpeg']) ?> <?= $imagem['gd_versao'] ? '· ' . htmlspecialchars((string)$imagem['gd_versao'], ENT_QUOTES, 'UTF-8') : '' ?></td></tr>
+            <tr><td>Gravar WebP</td><td><?= $sim($imagem['webp']) ?></td></tr>
+            <tr><td>Ler PNG / WebP</td><td><?= $sim($imagem['png']) ?> / <?= $sim($imagem['webp_leitura']) ?></td></tr>
+            <tr><td>EXIF (rotação de fotos de celular)</td><td><?= $sim($imagem['exif']) ?></td></tr>
+            <tr><td>Imagick (não usado)</td><td><?= $sim($imagem['imagick']) ?></td></tr>
+            <tr><td>PHP</td><td><?= htmlspecialchars($imagem['php'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+            <tr><td>memory_limit</td><td><?= htmlspecialchars($imagem['memory_limit'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+            <tr><td>upload_max_filesize / post_max_size</td><td><?= htmlspecialchars($imagem['upload_max_filesize'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars($imagem['post_max_size'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+        </table>
+        <p style="font-size:0.8rem;color:#777;margin-bottom:0">
+            Para aceitar fotos de até 10 MB, upload_max_filesize precisa ser ≥ 10M e post_max_size maior que a soma das fotos
+            enviadas de uma vez (cPanel → MultiPHP INI Editor).
+        </p>
+    </div>
+</div>
+
 <script>
 /* Máscara CEP no campo de origem */
 (function () {

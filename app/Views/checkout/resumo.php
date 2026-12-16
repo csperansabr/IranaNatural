@@ -40,7 +40,7 @@
                     <?php foreach ($itens as $item): ?>
                     <div class="checkout-produto-item">
                         <?php if ($item['imagem']): ?>
-                        <img src="<?= Helper::upload($item['imagem']) ?>"
+                        <img src="<?= Helper::uploadOtimizado($item['imagem'], 400) ?>"
                              alt="<?= Helper::e($item['nome']) ?>"
                              class="checkout-produto-item__img" loading="lazy">
                         <?php else: ?>

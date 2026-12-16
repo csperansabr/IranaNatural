@@ -36,7 +36,8 @@ class ConfiguracoesController extends AdminController
             'type' => Session::flash('email_teste_tipo'),
             'msg'  => Session::flash('email_teste_msg'),
         ];
-        $this->render('configuracoes/index', compact('config', 'flash', 'user', 'mail', 'csrf', 'flashEmail'));
+        $imagem = \App\Core\Imagem::suporte(); // v8.9: diagnóstico GD/WebP (somente leitura)
+        $this->render('configuracoes/index', compact('config', 'flash', 'user', 'mail', 'csrf', 'flashEmail', 'imagem'));
     }
 
     private function salvar(): void

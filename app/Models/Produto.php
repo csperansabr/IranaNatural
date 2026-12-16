@@ -143,7 +143,7 @@ class Produto extends Model
         }
     }
 
-    public function addImagem(int $produtoId, string $caminho, bool $principal = false): void
+    public function addImagem(int $produtoId, string $caminho, bool $principal = false, ?int $largura = null, ?int $altura = null): void
     {
         if ($principal) {
             $this->exec("UPDATE imagens_produtos SET principal = 0 WHERE produto_id = ?", [$produtoId]);
@@ -153,10 +153,33 @@ class Produto extends Model
             [$produtoId]
         );
         $ordem = ((int)($maxOrdem['m'] ?? -1)) + 1;
+        if ($this->temColunasImagem()) {
+            // v8.9: dimensões do JPEG mestre (diagnóstico do mínimo 500x500 do Google)
+            $this->exec(
+                "INSERT INTO imagens_produtos (produto_id, caminho, principal, ordem, largura, altura) VALUES (?, ?, ?, ?, ?, ?)",
+                [$produtoId, $caminho, $principal ? 1 : 0, $ordem, $largura, $altura]
+            );
+            return;
+        }
         $this->exec(
             "INSERT INTO imagens_produtos (produto_id, caminho, principal, ordem) VALUES (?, ?, ?, ?)",
             [$produtoId, $caminho, $principal ? 1 : 0, $ordem]
         );
+    }
+
+    /** v8.9: colunas caminho_original/largura/altura existem (migration_v8_9_imagens_otimizadas). */
+    public function temColunasImagem(): bool
+    {
+        static $existe = null;
+        if ($existe === null) {
+            $row = $this->queryOne(
+                "SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'imagens_produtos'
+                    AND COLUMN_NAME IN ('caminho_original', 'largura', 'altura')"
+            );
+            $existe = (int) ($row['n'] ?? 0) === 3;
+        }
+        return $existe;
     }
 
     public function deleteImagem(int $imagemId): ?string

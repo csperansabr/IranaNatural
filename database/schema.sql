@@ -120,6 +120,9 @@ CREATE TABLE IF NOT EXISTS imagens_produtos (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     produto_id  INT UNSIGNED    NOT NULL,
     caminho     VARCHAR(255)    NOT NULL,
+    caminho_original VARCHAR(255) NULL, -- v8.9 arquivo anterior à otimização
+    largura     SMALLINT UNSIGNED NULL,  -- v8.9 dimensões do JPEG mestre
+    altura      SMALLINT UNSIGNED NULL,
     principal   TINYINT(1)      NOT NULL DEFAULT 0,
     ordem       SMALLINT        NOT NULL DEFAULT 0,
     FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE CASCADE

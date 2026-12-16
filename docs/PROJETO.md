@@ -736,6 +736,8 @@ GET      /admin/google-shopping/baixar  Download do XML do feed
 - [ ] Cadastrar tokens Melhor Envio de produção em `/admin/configuracoes`
 - [ ] (v8.4) Rodar `database/migrations/migration_v8_4_google_merchant.sql` **antes** de subir o código da v8.4 (o código tolera a ausência, mas GTIN/marca/categorias Google só gravam depois dela)
 - [ ] (v8.6) Rodar `database/migrations/migration_v8_6_seo_categorias.sql` (o código tolera a ausência; os campos de SEO da categoria só aparecem no painel depois dela)
+- [ ] (v8.9) Rodar `database/migrations/migration_v8_9_imagens_otimizadas.sql` (o código tolera a ausência; sem ela as dimensões das fotos não são gravadas e a conversão em lote não tem rollback por SQL)
+- [ ] (v8.9) Conferir em `/admin/configuracoes` → Imagens: GD, WebP e `upload_max_filesize` ≥ 10M
 - [ ] Gerar novo webhook secret: `php tools/gerar-webhook-secret.php`
 - [ ] Registrar URL do webhook no dashboard InfinitePay: `https://irananatural.com.br/webhook/infinitepay/{secret}`
 - [ ] Habilitar HTTPS redirect no `.htaccess` (descomentar 2 linhas)
@@ -1432,3 +1434,35 @@ Nenhuma mudança.
 
 ### Rollback
 Reverter o commit (só código e assets; sem migration). Se o Apache recusar o bloco `<If>` de cache (erro 500 em CSS/JS), remover só esse bloco do `public/.htaccess`.
+
+## Sprint v8.9 — Imagens otimizadas dos produtos (2026-12-16)
+
+### Objetivo
+Trocar as fotos de 1–3 MB (PNG e JPEG de 3000×4000) por versões leves e padronizar os uploads do painel, sem quebrar o feed do Google Merchant nem o JSON-LD. Decisões do Cleiton (16/12): amostras aprovadas (JPEG 1600 q82 + WebP 1200/800/400 q80), nomes padronizados pelo produto, originais pesados guardados só no backup local depois que tudo estiver no ar.
+
+### O que mudou
+- **`App\Core\Imagem`** (novo, GD puro): gera em `uploads/{pasta}/` o JPEG mestre `{slug}-{6 hex}.jpg` (progressivo, q82) e as variantes `{slug}-{6 hex}-{L}.webp` (q80). Corrige rotação EXIF, descarta metadados, achata transparência em fundo branco, nunca amplia e nunca sobrescreve (sufixo aleatório conferido antes de gravar). Perfis: produtos 1600 + WebP 1200/800/400 (aviso abaixo de 500×500, mínimo do Merchant a partir de 31/01/2027); banners 1920 + 1200/800; categorias 1200 + 800/400; depoimentos 400. Sem WebP no GD grava só o JPEG; sem GD o upload volta ao comportamento antigo.
+- **`Helper::uploadImagem()`**: mesma validação de `uploadFile()` (extensão, MIME real), limite 10 MB, mensagens de erro por arquivo. Usado em produtos, banners, categorias e depoimentos. `Helper::uploadOtimizado($caminho, $lado)` devolve a URL da variante WebP quando ela existe e, senão, a do arquivo original (fotos antigas seguem funcionando).
+- **Views**: galeria do produto em WebP 1200 (miniaturas 400), cards da home/listagem/relacionados 800, imagem de categoria 800, carrinho/checkout 400. O **feed** (`GoogleMerchantFeed`), o **JSON-LD** e o **og:image** continuam em `Helper::upload(caminho)` → JPEG mestre (formato aceito por Google, WhatsApp e Facebook).
+- **Admin**: produto salvo com avisos por imagem (formato, tamanho, abaixo de 500×500); galeria mostra as dimensões; excluir imagem remove também as variantes; card "Imagens" em `/admin/configuracoes` mostra GD, WebP, EXIF, Imagick, `memory_limit`, `upload_max_filesize` e `post_max_size` (somente leitura).
+- **Conversão em lote** (`scripts/dev/otimizar-imagens-existentes.php`, roda no PC a partir do backup): lê um CSV exportado do phpMyAdmin (`id;caminho;slug`), grava numa pasta de saída nova os arquivos convertidos, `atualizar-imagens.sql` (troca `caminho`, guarda `caminho_original`, grava dimensões; cada UPDATE confere o caminho antigo), `rollback-imagens.sql` e `relatorio.csv` (antes/depois, avisos, arquivos do backup sem vínculo no banco). Recusa pasta de saída com arquivos.
+
+### Banco
+- `database/migrations/migration_v8_9_imagens_otimizadas.sql`: `imagens_produtos.caminho_original VARCHAR(255) NULL`, `largura SMALLINT UNSIGNED NULL`, `altura SMALLINT UNSIGNED NULL`. Idempotente. `database/schema.sql` atualizado. O código checa as colunas (`Produto::temColunasImagem()`) e funciona sem elas.
+
+### Procedimento de implantação
+1. Backup de `public/uploads/` (zip no cPanel fora do docroot + cópia local pelo WinSCP, conferindo quantidade e tamanho) e export das tabelas `imagens_produtos`, `banners`, `categorias`, `depoimentos`.
+2. Rodar a migration v8.9 no phpMyAdmin.
+3. `ftp-sync.ps1 -DryRun` → ok do Cleiton → envio sem `-Delete`. Conferir o card Imagens em `/admin/configuracoes`.
+4. Exportar o CSV da consulta do cabeçalho do script, rodar o script no PC, revisar `relatorio.csv` e enviar só a subpasta `produtos/` da saída para `public/uploads/produtos/` (arquivos novos; nada é sobrescrito).
+5. Rodar `atualizar-imagens.sql`; limpar o cache do Cloudflare; conferir páginas, `/feed/google.xml` e o Teste de pesquisa aprimorada.
+6. Só depois de tudo validado e com o backup local conferido, remover do servidor os originais listados em `caminho_original` (passo à parte, com confirmação do Cleiton).
+
+### Testes (2026-12-16, container com MariaDB + Apache 2.4 e o `.htaccess` do projeto)
+- `php -l` em todos os PHP alterados; migration rodada duas vezes (idempotente).
+- Upload real via HTTP: PNG com transparência → fundo branco e aviso de 400×300; JPEG 3000×2000 com EXIF Orientation 6 → 1067×1600 em pé, sem EXIF; arquivo PHP renomeado para .jpg recusado; banner com nome `banner-promocao-natal-xxxxxx.jpg`; `addImagem` grava largura/altura.
+- Script em lote com 5 fotos reais (4,1 MB → 0,6 MB em JPEG, 0,2 MB em WebP 800), relatório com arquivo órfão, recusa de pasta de saída já usada; `atualizar-imagens.sql` e `rollback-imagens.sql` aplicados e revertidos.
+- Antes da conversão as páginas usam os arquivos antigos; depois, home/listagem/produto servem WebP (`image/webp`, cache 30 dias) e feed, JSON-LD e og:image apontam para o JPEG mestre.
+
+### Rollback
+Rodar `rollback-imagens.sql` (as páginas voltam aos arquivos originais, que continuam no servidor até o passo 6) e reverter o commit. A migration pode ficar (colunas opcionais) ou sair pelo bloco de ROLLBACK dela.

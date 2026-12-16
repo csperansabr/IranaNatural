@@ -6,7 +6,7 @@ Guia de contexto para o Claude trabalhar neste repositório. Documentação téc
 
 E-commerce artesanal de produtos naturais (incensos, chás, banhos de erva, escalda-pés) com painel administrativo integrado (pedidos, vendas, clientes, produtos, estoque, insumos, ficha técnica, produção, compras, importação CSV/XLSX).
 
-- Versão atual: **8.8** (SEO técnico e desempenho: sessão sob demanda, 301 canônicos, cache de estáticos, imagens leves; ver histórico de sprints em `docs/PROJETO.md`).
+- Versão atual: **8.9** (imagens otimizadas: JPEG mestre + WebP, pipeline de upload e conversão em lote; ver histórico de sprints em `docs/PROJETO.md`).
 - Idioma do código, comentários, UI e commits: **português (pt-BR)**. Responder sempre em português.
 
 ## Stack e ambientes
@@ -62,6 +62,7 @@ Caminhos físicos só via constantes de `config/paths.php`: `ROOT, PUBLIC_DIR, A
 - **Rotas admin**: registrar o módulo em `$map` e o roteamento em `routes/admin.php`; módulos sem login ficam em `$modulosPublicos`.
 - **Views**: `$this->render('pasta/arquivo', compact(...))`. Escapar toda saída com `Helper::e()` / `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`.
 - **Formulários POST**: sempre com `<input type="hidden" name="_csrf" value="<?= Session::csrfToken() ?>">` e `Session::verifyCsrf()` no controller.
+- **Imagens** (v8.9): upload só por `Helper::uploadImagem($file, $pasta, $textoDoNome)` (gera JPEG mestre + WebP via `App\Core\Imagem`, perfis em `Imagem::PERFIS`); nas páginas use `Helper::uploadOtimizado($caminho, 1200|800|400)`; feed do Google, JSON-LD e og:image ficam em `Helper::upload($caminho)` (JPEG mestre).
 - **SQL**: sempre prepared statements via `Model::query/queryOne/exec`. Nada de concatenar input.
 - **E-mail**: todo envio passa por `Mailer::enviar()` (nunca `mail()` direto) e registra em `email_logs` via `Mailer::registrarLog()`. Comunicados (pedido, status, pagamento, contato) levam `cc: Mailer::copiaLoja()`; e-mail com link/token/código de acesso (senha, convite, 2FA) **nunca** leva cópia.
 - **Operações financeiras/estoque**: em transação (`beginTransaction/commit/rollback`); e-mails só depois do commit.

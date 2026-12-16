@@ -45,12 +45,12 @@ class BannersController extends AdminController
         $data = ['titulo' => $titulo, 'subtitulo' => $subtitulo, 'link' => $link, 'ordem' => $ordem, 'ativo' => $ativo];
 
         if (!empty($_FILES['imagem']['name'])) {
-            $caminho = Helper::uploadFile($_FILES['imagem'], 'banners');
-            if ($caminho) {
-                $data['imagem'] = $caminho;
-            } elseif (!$id) {
-                $this->flash('error', 'Imagem inválida ou muito grande (máx 5MB).');
-                $this->redirect('/admin/banners/novo');
+            $img = Helper::uploadImagem($_FILES['imagem'], 'banners', 'banner-' . ($titulo !== '' ? $titulo : 'home'), $erroImg);
+            if ($img) {
+                $data['imagem'] = $img['caminho'];
+            } else {
+                $this->flash('error', 'Imagem não enviada: ' . ($erroImg ?? 'arquivo inválido') . '.');
+                $this->redirect($id ? "/admin/banners/{$id}/editar" : '/admin/banners/novo');
                 return;
             }
         } elseif (!$id) {

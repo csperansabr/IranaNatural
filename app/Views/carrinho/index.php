@@ -122,7 +122,7 @@
                 <div class="carrinho-item" data-item-id="<?= $item['id'] ?>">
                     <a href="<?= APP_URL ?>/produtos/<?= Helper::e($item['categoria_slug']) ?>/<?= Helper::e($item['slug']) ?>" class="carrinho-item__img-link">
                         <?php if ($item['imagem']): ?>
-                        <img src="<?= Helper::upload($item['imagem']) ?>"
+                        <img src="<?= Helper::uploadOtimizado($item['imagem'], 400) ?>"
                              alt="<?= Helper::e($item['nome']) ?>"
                              class="carrinho-item__img"
                              loading="lazy">

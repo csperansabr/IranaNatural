@@ -308,7 +308,7 @@ $pageScripts = '<script src="https://unpkg.com/easymde/dist/easymde.min.js"></sc
         <div class="adm-form-group">
             <label>Adicionar imagens</label>
             <input type="file" name="imagens[]" multiple accept="image/jpeg,image/png,image/webp">
-            <div class="adm-hint">JPG/PNG/WEBP, máx 5 MB cada. A primeira enviada torna-se principal se não houver nenhuma.</div>
+            <div class="adm-hint">JPG/PNG/WEBP, máx 10 MB cada, mínimo 500×500 px (exigência do Google). As fotos são redimensionadas, convertidas e renomeadas automaticamente. A primeira enviada torna-se principal se não houver nenhuma.</div>
         </div>
 
         <!-- Galeria existente -->
@@ -319,7 +319,7 @@ $pageScripts = '<script src="https://unpkg.com/easymde/dist/easymde.min.js"></sc
             <?php foreach ($imagens as $i => $img): ?>
             <div style="display:flex;align-items:center;gap:0.75rem;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:0.5rem 0.75rem">
                 <!-- Thumbnail -->
-                <img src="<?= Helper::upload($img['caminho']) ?>" alt=""
+                <img src="<?= Helper::uploadOtimizado($img['caminho'], 400) ?>" alt=""
                      style="height:56px;width:56px;object-fit:cover;border-radius:4px;border:<?= $img['principal'] ? '2px solid #2C5F2E' : '1px solid #E2E8F0' ?>">
 
                 <!-- Info -->
@@ -332,6 +332,12 @@ $pageScripts = '<script src="https://unpkg.com/easymde/dist/easymde.min.js"></sc
                     <div style="font-size:0.78rem;color:#718096;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <?= htmlspecialchars(basename($img['caminho']), ENT_QUOTES, 'UTF-8') ?>
                     </div>
+                    <?php if (!empty($img['largura']) && !empty($img['altura'])):
+                          $pequena = min((int)$img['largura'], (int)$img['altura']) < 500; ?>
+                    <div style="font-size:0.74rem;margin-top:2px;color:<?= $pequena ? '#C53030' : '#718096' ?>">
+                        <?= (int)$img['largura'] ?>×<?= (int)$img['altura'] ?> px<?= $pequena ? ' · abaixo de 500×500 (Google Merchant)' : '' ?>
+                    </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Actions -->

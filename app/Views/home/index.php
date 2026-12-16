@@ -105,7 +105,7 @@
             <a href="<?= APP_URL ?>/produtos/<?= htmlspecialchars($cat['slug'], ENT_QUOTES, 'UTF-8') ?>"
                class="categoria-card">
                 <?php if ($cat['imagem']): ?>
-                <div class="categoria-img" style="background-image:url(<?= Helper::upload($cat['imagem']) ?>)"></div>
+                <div class="categoria-img" style="background-image:url(<?= Helper::uploadOtimizado($cat['imagem'], 800) ?>)"></div>
                 <?php else: ?>
                 <div class="categoria-img categoria-img-placeholder"></div>
                 <?php endif; ?>
@@ -132,7 +132,7 @@
             <div class="produto-card">
                 <a href="<?= APP_URL ?>/produtos/<?= $produto['categoria_slug'] ?>/<?= $produto['slug'] ?>" class="produto-card-img-wrap">
                     <?php if ($produto['imagem_principal']): ?>
-                    <img src="<?= Helper::upload($produto['imagem_principal']) ?>"
+                    <img src="<?= Helper::uploadOtimizado($produto['imagem_principal'], 800) ?>"
                          alt="<?= htmlspecialchars($produto['nome'], ENT_QUOTES, 'UTF-8') ?>"
                          loading="lazy"
                          onerror="this.onerror=null;this.src='<?= APP_URL ?>/assets/images/placeholder.svg'">

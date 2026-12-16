@@ -65,10 +65,10 @@
                 $cardImagens = [];
                 if (!empty($produto['todas_imagens'])) {
                     foreach (explode('|', $produto['todas_imagens']) as $p) {
-                        $cardImagens[] = Helper::upload($p);
+                        $cardImagens[] = Helper::uploadOtimizado($p, 800);
                     }
                 } elseif (!empty($produto['imagem_principal'])) {
-                    $cardImagens[] = Helper::upload($produto['imagem_principal']);
+                    $cardImagens[] = Helper::uploadOtimizado($produto['imagem_principal'], 800);
                 }
                 $cardHref = APP_URL . '/produtos/' . $produto['categoria_slug'] . '/' . $produto['slug'];
                 ?>

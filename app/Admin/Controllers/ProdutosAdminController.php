@@ -102,10 +102,12 @@ class ProdutosAdminController extends AdminController
             $this->model->recalcularCusto($id);
         }
 
-        // Upload de novas imagens
+        // Upload de novas imagens (v8.9: redimensiona, converte e padroniza o nome pelo slug)
+        $problemas = [];
         if (!empty($_FILES['imagens']['name'][0])) {
             $existentes = $this->model->getImagens($id);
             $principal  = empty($existentes);
+            $slugProduto = $this->model->findByIdAdmin($id)['slug'] ?? $data['slug'] ?? $nome;
             foreach ($_FILES['imagens']['name'] as $i => $name) {
                 if (!$name) continue;
                 $file = [
@@ -114,14 +116,22 @@ class ProdutosAdminController extends AdminController
                     'size'     => $_FILES['imagens']['size'][$i],
                     'error'    => $_FILES['imagens']['error'][$i],
                 ];
-                $caminho = Helper::uploadFile($file, 'produtos');
-                if ($caminho) {
-                    $this->model->addImagem($id, $caminho, $principal);
-                    $principal = false;
+                $img = Helper::uploadImagem($file, 'produtos', (string) $slugProduto, $erroImg);
+                if (!$img) {
+                    $problemas[] = "{$name}: " . ($erroImg ?? 'não foi possível processar');
+                    continue;
                 }
+                $this->model->addImagem($id, $img['caminho'], $principal, $img['largura'], $img['altura']);
+                $principal = false;
+                foreach ($img['avisos'] as $aviso) $problemas[] = "{$name}: {$aviso}";
             }
         }
 
+        if ($problemas) {
+            $this->flash('error', 'Produto salvo, mas com avisos nas imagens: ' . implode('; ', $problemas) . '.');
+            $this->redirect("/admin/produtos/{$id}/editar");
+            return;
+        }
         $this->flash('success', 'Produto salvo com sucesso.');
         $this->redirect("/admin/produtos/{$id}/editar");
     }
@@ -148,6 +158,11 @@ class ProdutosAdminController extends AdminController
         if ($caminho) {
             $file = UPLOAD_DIR . $caminho;
             if (file_exists($file)) @unlink($file);
+            // v8.9: variantes WebP geradas junto com o JPEG mestre
+            foreach (\App\Core\Imagem::PERFIS['produtos']['variantes'] as $lado) {
+                $var = UPLOAD_DIR . \App\Core\Imagem::caminhoVariante($caminho, $lado);
+                if (is_file($var)) @unlink($var);
+            }
         }
         // Ensure at least one principal if others remain
         $imgs = $this->model->getImagens($prodId);

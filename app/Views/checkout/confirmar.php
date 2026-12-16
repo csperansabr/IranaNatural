@@ -41,7 +41,7 @@
                     <?php foreach ($itens as $item): ?>
                     <div class="checkout-produto-item">
                         <?php if ($item['imagem']): ?>
-                        <img src="<?= Helper::upload($item['imagem']) ?>" alt="<?= Helper::e($item['nome']) ?>" class="checkout-produto-item__img" loading="lazy">
+                        <img src="<?= Helper::uploadOtimizado($item['imagem'], 400) ?>" alt="<?= Helper::e($item['nome']) ?>" class="checkout-produto-item__img" loading="lazy">
                         <?php else: ?>
                         <img src="<?= APP_URL ?>/assets/images/placeholder.svg" alt="<?= Helper::e($item['nome']) ?>" class="checkout-produto-item__img">
                         <?php endif; ?>
