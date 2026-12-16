@@ -13,6 +13,12 @@ use App\Core\Session;
 Session::start();
 SecurityHeaders::send();
 
+// Áreas privadas/transacionais: fora do índice do Google (o robots.txt também
+// as bloqueia). Vale para /minha-conta*, /carrinho* e /checkout*.
+if (preg_match('#^(minha-conta|carrinho|checkout)(/|$)#', trim($_GET['url'] ?? '', '/'))) {
+    header('X-Robots-Tag: noindex, nofollow');
+}
+
 $router = new Router();
 require ROOT . '/routes/web.php';
 

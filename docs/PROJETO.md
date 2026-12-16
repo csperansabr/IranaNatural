@@ -1359,3 +1359,35 @@ Aplicar a seção 5 do documento "Iraná Natural: SEO e presença digital (conso
 
 ### Rollback
 Reverter o commit. As colunas novas podem ficar no banco sem efeito; para removê-las, bloco de ROLLBACK da migration v8.6.
+
+## Sprint v8.7 — Indexação e SEO técnico (2026-12-16)
+
+### Objetivo
+Corrigir os pontos do Search Console de 16/12/2026: HEAD com 404, rotas privadas rastreadas, avisos de "Listagens do comerciante" no Product e URLs de banhos e tabacos nunca rastreadas.
+
+### O que mudou
+- `app/Core/Router.php`: HEAD é tratado como GET (mesmo status e cabeçalhos; o Apache descarta o corpo). Rota inexistente continua 404. Antes, todo HEAD caía no `notFound()`.
+- `public/index.php`: `X-Robots-Tag: noindex, nofollow` em `/minha-conta*`, `/carrinho*` e `/checkout*`. O `public/robots.txt` já tinha `Disallow` para essas rotas e não mudou. Observação: com o `Disallow`, o Google não rastreia a página e não chega a ler o `noindex`; os dois ficam por decisão do Cleiton.
+- `app/Services/SeoConteudo.php`: `produtoJsonLd()` é o ponto único do JSON-LD `Product`; o `offers` ganhou `url`, `itemCondition` (novo) e `hasMerchantReturnPolicy`. `politicaDevolucao()` é compartilhada com o `OnlineStore` da home (BR, 7 dias, devolução pelo correio, frete de retorno por conta do cliente, conforme `/trocas`). **Sem `shippingDetails`**: `/envio` não tem valor nem prazo fixos e o Google exige os dois; o frete fica nas configurações do Merchant Center (decisão do Cleiton, 16/12). Sem `aggregateRating`/`review`.
+- `app/Controllers/ProdutosController.php`: `show()` usa `SeoConteudo::produtoJsonLd()`.
+- `app/Controllers/HomeController.php`: canonical da home com barra (`https://irananatural.com.br/`), igual ao sitemap e ao menu.
+- `app/Views/layouts/default.php` + `style.css`: submenu de categorias em "Produtos" (hover/foco no desktop, sempre aberto no menu mobile) e coluna "Categorias" no rodapé. Lista só categorias com produto ativo (`Categoria::withProductCount()`, com try/catch); link do logo com barra.
+- `app/Views/home/index.php`: categoria sem produto ativo (Escalda Pés) não aparece mais em "Nossas Categorias" (evita link para página vazia).
+- `app/Models/Produto.php` (`relacionados`) + `app/Views/produtos/show.php`: a seção passa a "Mais em {categoria}" e lista até 8 produtos da mesma categoria em ordem de nome (antes 4 sorteados com `RAND()`, links instáveis).
+
+### Banco
+Nenhuma mudança.
+
+### Testes (2026-12-16, container, sem banco)
+- `php -l` em todos os PHP alterados.
+- Router: GET/HEAD `/` → 200; HEAD de produto → 200; HEAD/GET de rota inexistente → 404; POST em rota só GET → 404.
+- Regex do noindex: casa `/minha-conta`, `/minha-conta/login`, `/minha-conta/cadastro`, `/carrinho`, `/carrinho/mini`, `/checkout*`; não casa `/produtos*`, `/envio`, `/trocas`, `/`.
+- JSON-LD do produto decodifica; `offers.hasMerchantReturnPolicy` presente e igual ao do `OnlineStore`.
+- Render do layout + produto com modelos falsos: todos os links internos em `https://irananatural.com.br`, sem www/http, só a raiz com barra; Escalda Pés fora do menu/rodapé.
+
+### Pós-deploy
+- `curl -s -I -o /dev/null -w "%{http_code}" https://irananatural.com.br/` (200), idem um produto (200) e uma rota inexistente (404); `curl -sI https://irananatural.com.br/minha-conta/login | grep -i x-robots`.
+- Teste de pesquisa aprimorada em um produto; Inspeção de URL e solicitar indexação de `/produtos/banhos`, `/produtos/tabacos` e dos produtos dessas categorias.
+
+### Rollback
+Reverter o commit (só código; sem migration).

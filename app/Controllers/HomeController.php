@@ -20,7 +20,7 @@ class HomeController extends Controller
         $meta = [
             'title'       => SeoConteudo::HOME['title'],
             'description' => SeoConteudo::HOME['description'],
-            'url'         => APP_URL,
+            'url'         => APP_URL . '/',
             'schema'      => [SeoConteudo::jsonLd(SeoConteudo::lojaJsonLd()), json_encode([
                 '@context'     => 'https://schema.org',
                 '@type'        => 'VideoObject',

@@ -19,6 +19,12 @@ class Router
     {
         $url = trim($url, '/');
 
+        // HEAD responde como GET (mesmo status e cabeçalhos). O Apache descarta o
+        // corpo da resposta de um HEAD; rota inexistente continua caindo no 404.
+        if ($method === 'HEAD') {
+            $method = 'GET';
+        }
+
         foreach ($this->routes as [$httpMethod, $pattern, $controllerName, $action]) {
             if ($method !== $httpMethod) continue;
 

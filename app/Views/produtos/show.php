@@ -174,7 +174,7 @@
 <?php if (!empty($relacionados)): ?>
 <section class="section-relacionados">
     <div class="container">
-        <h2 class="section-title-sm">Você também pode gostar</h2>
+        <h2 class="section-title-sm">Mais em <?= htmlspecialchars($produto['categoria_nome'], ENT_QUOTES, 'UTF-8') ?></h2>
         <div class="produtos-grid produtos-grid-sm">
             <?php foreach ($relacionados as $rel): ?>
             <div class="produto-card">

@@ -100,7 +100,8 @@
             <h2>Nossas Categorias</h2>
         </div>
         <div class="categorias-grid">
-            <?php foreach ($categorias as $cat): ?>
+            <?php foreach ($categorias as $cat):
+                if ((int)$cat['total_produtos'] === 0) continue; // categoria vazia não recebe link (página sem conteúdo) ?>
             <a href="<?= APP_URL ?>/produtos/<?= htmlspecialchars($cat['slug'], ENT_QUOTES, 'UTF-8') ?>"
                class="categoria-card">
                 <?php if ($cat['imagem']): ?>

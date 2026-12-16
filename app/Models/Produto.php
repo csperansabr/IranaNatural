@@ -70,13 +70,15 @@ class Produto extends Model
         );
     }
 
-    public function relacionados(int $produtoId, int $categoriaId, int $limit = 4): array
+    // Outros produtos ativos da mesma categoria, em ordem fixa (nome): links internos
+    // estáveis para o rastreador, sem sorteio a cada visita (v8.7).
+    public function relacionados(int $produtoId, int $categoriaId, int $limit = 8): array
     {
         return $this->query(
             "SELECT p.*, (SELECT caminho FROM imagens_produtos WHERE produto_id = p.id AND principal = 1 LIMIT 1) as imagem_principal
              FROM produtos p
              WHERE p.categoria_id = ? AND p.id != ? AND p.ativo = 1
-             ORDER BY RAND() LIMIT ?",
+             ORDER BY p.nome ASC LIMIT ?",
             [$categoriaId, $produtoId, $limit]
         );
     }

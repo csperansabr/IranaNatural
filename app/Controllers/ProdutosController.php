@@ -76,24 +76,9 @@ class ProdutosController extends Controller
             'url'         => APP_URL . '/produtos/' . $catSlug . '/' . $slug,
             'image'       => $imagemUrl,
             'og_type'     => 'product',
-            'schema'      => [SeoConteudo::jsonLd([
-                '@context'    => 'https://schema.org',
-                '@type'       => 'Product',
-                'name'        => $produto['nome'],
-                'description' => strip_tags($produto['descricao_curta'] ?: ''),
-                'image'       => $imagemUrl,
-                'url'         => APP_URL . '/produtos/' . $catSlug . '/' . $slug,
-                'brand'       => ['@type' => 'Brand', 'name' => APP_NAME],
-                'offers'      => [
-                    '@type'         => 'Offer',
-                    'price'         => number_format((float)$produto['preco_venda'], 2, '.', ''),
-                    'priceCurrency' => 'BRL',
-                    'availability'  => (int)$produto['estoque_atual'] > 0
-                                        ? 'https://schema.org/InStock'
-                                        : 'https://schema.org/OutOfStock',
-                    'seller'        => ['@type' => 'Organization', 'name' => APP_NAME],
-                ],
-            ]), SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
+            'schema'      => [SeoConteudo::jsonLd(SeoConteudo::produtoJsonLd(
+                $produto, APP_URL . '/produtos/' . $catSlug . '/' . $slug, $imagemUrl
+            )), SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
                 ['nome' => 'Produtos', 'url' => APP_URL . '/produtos'],
                 ['nome' => $produto['categoria_nome'], 'url' => APP_URL . '/produtos/' . $catSlug],
                 ['nome' => $produto['nome']],

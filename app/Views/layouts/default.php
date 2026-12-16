@@ -44,11 +44,21 @@ $_active  = function(string $seg) use ($_navPath): string {
     if ($seg === '/') return $_navPath === '/' ? ' active' : '';
     return str_starts_with($_navPath, $seg) ? ' active' : '';
 };
+// Categorias com produto ativo: submenu de Produtos e coluna do rodapé (links
+// internos fixos para o rastreador chegar a todas as categorias). v8.7
+try {
+    $_navCats = array_values(array_filter(
+        (new \App\Models\Categoria())->withProductCount(),
+        fn($c) => (int)$c['total_produtos'] > 0
+    ));
+} catch (\Throwable $e) {
+    $_navCats = [];
+}
 ?>
 <!-- ===== NAVEGAÇÃO ===== -->
 <header class="site-header" id="site-header">
     <nav class="navbar container">
-        <a href="<?= APP_URL ?>" class="logo" aria-label="<?= APP_NAME ?> — Início">
+        <a href="<?= APP_URL ?>/" class="logo" aria-label="<?= APP_NAME ?> — Início">
             <img src="<?= APP_URL ?>/assets/images/logo.png" alt="<?= APP_NAME ?>" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
             <span class="logo-text" style="display:none"><?= APP_NAME ?></span>
         </a>
@@ -59,7 +69,16 @@ $_active  = function(string $seg) use ($_navPath): string {
 
         <ul class="nav-menu" id="nav-menu">
             <li><a href="<?= APP_URL ?>/" class="nav-link<?= $_active('/') ?>">Início</a></li>
-            <li><a href="<?= APP_URL ?>/produtos" class="nav-link<?= $_active('/produtos') ?>">Produtos</a></li>
+            <li class="nav-item-sub">
+                <a href="<?= APP_URL ?>/produtos" class="nav-link<?= $_active('/produtos') ?>">Produtos</a>
+                <?php if ($_navCats): ?>
+                <ul class="nav-submenu">
+                    <?php foreach ($_navCats as $_c): ?>
+                    <li><a href="<?= APP_URL ?>/produtos/<?= htmlspecialchars($_c['slug'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($_c['nome'], ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php endif; ?>
+            </li>
             <li><a href="<?= APP_URL ?>/sobre" class="nav-link<?= $_active('/sobre') ?>">Sobre</a></li>
             <li><a href="<?= APP_URL ?>/como-comprar" class="nav-link<?= $_active('/como-comprar') ?>">Como Comprar</a></li>
             <li><a href="<?= APP_URL ?>/contato" class="nav-link<?= $_active('/contato') ?>">Contato</a></li>
@@ -121,6 +140,17 @@ $_active  = function(string $seg) use ($_navPath): string {
                 <li><a href="<?= APP_URL ?>/contato">Contato</a></li>
             </ul>
         </div>
+
+        <?php if ($_navCats): ?>
+        <div class="footer-links">
+            <h4>Categorias</h4>
+            <ul>
+                <?php foreach ($_navCats as $_c): ?>
+                <li><a href="<?= APP_URL ?>/produtos/<?= htmlspecialchars($_c['slug'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($_c['nome'], ENT_QUOTES, 'UTF-8') ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <?php endif; ?>
 
         <div class="footer-info">
             <h4>Informações</h4>

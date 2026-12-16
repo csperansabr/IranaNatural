@@ -85,14 +85,55 @@ class SeoConteudo
             'logo'      => APP_URL . '/assets/images/logo.png',
             'telephone' => self::TELEFONE,
             'sameAs'    => self::SAME_AS,
-            'hasMerchantReturnPolicy' => [
-                '@type'                => 'MerchantReturnPolicy',
-                'applicableCountry'    => 'BR',
-                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
-                'merchantReturnDays'   => self::DIAS_DEVOLUCAO,
-                'returnMethod'         => 'https://schema.org/ReturnByMail',
-                'returnFees'           => 'https://schema.org/ReturnFeesCustomerResponsibility',
-                'merchantReturnLink'   => APP_URL . '/trocas',
+            'hasMerchantReturnPolicy' => self::politicaDevolucao(),
+        ];
+    }
+
+    /**
+     * MerchantReturnPolicy conforme /trocas: arrependimento em até 7 dias corridos do
+     * recebimento, devolução pelo correio, frete de retorno por conta do cliente.
+     * Usada no OnlineStore (home) e no offers de cada produto.
+     */
+    public static function politicaDevolucao(): array
+    {
+        return [
+            '@type'                => 'MerchantReturnPolicy',
+            'applicableCountry'    => 'BR',
+            'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            'merchantReturnDays'   => self::DIAS_DEVOLUCAO,
+            'returnMethod'         => 'https://schema.org/ReturnByMail',
+            'returnFees'           => 'https://schema.org/ReturnFeesCustomerResponsibility',
+            'merchantReturnLink'   => APP_URL . '/trocas',
+        ];
+    }
+
+    /**
+     * JSON-LD Product de uma página de produto (ponto único para todos os produtos).
+     * O frete (shippingDetails) fica de fora de propósito: /envio não tem valor nem
+     * prazo fixos e o frete é configurado no Merchant Center (decisão de 16/12/2026).
+     * Sem aggregateRating/review: a loja não coleta avaliações de produto.
+     */
+    public static function produtoJsonLd(array $produto, string $url, string $imagemUrl): array
+    {
+        return [
+            '@context'    => 'https://schema.org',
+            '@type'       => 'Product',
+            'name'        => $produto['nome'],
+            'description' => strip_tags($produto['descricao_curta'] ?: ''),
+            'image'       => $imagemUrl,
+            'url'         => $url,
+            'brand'       => ['@type' => 'Brand', 'name' => APP_NAME],
+            'offers'      => [
+                '@type'         => 'Offer',
+                'url'           => $url,
+                'price'         => number_format((float)$produto['preco_venda'], 2, '.', ''),
+                'priceCurrency' => 'BRL',
+                'availability'  => (int)$produto['estoque_atual'] > 0
+                                    ? 'https://schema.org/InStock'
+                                    : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'seller'        => ['@type' => 'Organization', 'name' => APP_NAME],
+                'hasMerchantReturnPolicy' => self::politicaDevolucao(),
             ],
         ];
     }
