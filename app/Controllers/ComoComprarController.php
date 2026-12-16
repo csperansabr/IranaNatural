@@ -11,7 +11,7 @@ class ComoComprarController extends Controller
     {
         $meta = [
             'title'       => 'Como Comprar — Iraná Natural',
-            'description' => 'Saiba como comprar na Iraná Natural. Finalize pelo checkout online com pagamento via PIX ou cartão de crédito (InfinitePay). Entrega em Porto Alegre e envio para todo o Brasil.',
+            'description' => 'Como comprar na Iraná Natural: checkout online com PIX ou cartão de crédito, envio para todo o Brasil e entrega em Porto Alegre.',
             'url'         => APP_URL . '/como-comprar',
         ];
 

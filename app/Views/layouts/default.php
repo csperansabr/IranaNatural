@@ -8,13 +8,20 @@
 
     <title><?= htmlspecialchars($meta['title'] ?? APP_NAME, ENT_QUOTES, 'UTF-8') ?></title>
     <meta name="description" content="<?= htmlspecialchars($meta['description'] ?? APP_SLOGAN, ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="canonical" href="<?= htmlspecialchars($meta['url'] ?? APP_URL, ENT_QUOTES, 'UTF-8') ?>">
+    <?php if (!empty($meta['robots'])): ?>
+    <meta name="robots" content="<?= htmlspecialchars($meta['robots'], ENT_QUOTES, 'UTF-8') ?>">
+    <?php endif; ?>
+    <?php if (!empty($meta['url'])): // sem URL (ex.: 404) não há canonical, v8.8 ?>
+    <link rel="canonical" href="<?= htmlspecialchars($meta['url'], ENT_QUOTES, 'UTF-8') ?>">
+    <?php endif; ?>
 
     <!-- Open Graph -->
     <meta property="og:type"        content="<?= htmlspecialchars($meta['og_type'] ?? 'website', ENT_QUOTES, 'UTF-8') ?>">
     <meta property="og:title"       content="<?= htmlspecialchars($meta['title'] ?? APP_NAME, ENT_QUOTES, 'UTF-8') ?>">
     <meta property="og:description" content="<?= htmlspecialchars($meta['description'] ?? APP_SLOGAN, ENT_QUOTES, 'UTF-8') ?>">
-    <meta property="og:url"         content="<?= htmlspecialchars($meta['url'] ?? APP_URL, ENT_QUOTES, 'UTF-8') ?>">
+    <?php if (!empty($meta['url'])): ?>
+    <meta property="og:url"         content="<?= htmlspecialchars($meta['url'], ENT_QUOTES, 'UTF-8') ?>">
+    <?php endif; ?>
     <meta property="og:image"       content="<?= htmlspecialchars($meta['image'] ?? APP_URL . '/assets/images/og-default.jpg', ENT_QUOTES, 'UTF-8') ?>">
     <meta property="og:site_name"   content="<?= APP_NAME ?>">
     <meta property="og:locale"      content="pt_BR">
@@ -59,7 +66,7 @@ try {
 <header class="site-header" id="site-header">
     <nav class="navbar container">
         <a href="<?= APP_URL ?>/" class="logo" aria-label="<?= APP_NAME ?> — Início">
-            <img src="<?= APP_URL ?>/assets/images/logo.png" alt="<?= APP_NAME ?>" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+            <img src="<?= APP_URL ?>/assets/images/logo-192.png" alt="<?= APP_NAME ?>" width="192" height="192" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
             <span class="logo-text" style="display:none"><?= APP_NAME ?></span>
         </a>
 
@@ -124,7 +131,7 @@ try {
 <footer class="site-footer">
     <div class="container footer-grid">
         <div class="footer-brand">
-            <img src="<?= APP_URL ?>/assets/images/logo.png" alt="<?= APP_NAME ?>" class="footer-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+            <img src="<?= APP_URL ?>/assets/images/logo-192.png" alt="<?= APP_NAME ?>" class="footer-logo" width="192" height="192" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
             <span class="footer-logo-text" style="display:none"><?= APP_NAME ?></span>
             <p class="footer-slogan"><?= APP_SLOGAN ?></p>
             <p class="footer-desc">Produtos naturais artesanais feitos com amor, intenção e respeito pela natureza.</p>
@@ -191,7 +198,7 @@ try {
     </svg>
 </a>
 
-<script src="<?= APP_URL ?>/assets/js/masks.js"></script>
+<script src="<?= APP_URL ?>/assets/js/masks.js?v=<?= @filemtime(PUBLIC_DIR . '/assets/js/masks.js') ?: 1 ?>"></script>
 <script src="<?= APP_URL ?>/assets/js/main.js?v=<?= @filemtime(PUBLIC_DIR . '/assets/js/main.js') ?: 1 ?>"></script>
 </body>
 </html>

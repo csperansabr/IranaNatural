@@ -35,7 +35,7 @@ class Categoria extends Model
     public function withProductCount(): array
     {
         return $this->query(
-            "SELECT c.*, COUNT(p.id) as total_produtos
+            "SELECT c.*, COUNT(p.id) as total_produtos, MAX(p.atualizado_em) as produtos_atualizados_em
              FROM categorias c
              LEFT JOIN produtos p ON p.categoria_id = c.id AND p.ativo = 1
              WHERE c.ativo = 1

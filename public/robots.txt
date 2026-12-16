@@ -1,11 +1,10 @@
 User-agent: *
 Allow: /
 
-# Áreas privadas ou transacionais (sem valor para busca)
+# Painel e endpoints técnicos (sem conteúdo para busca)
+# /carrinho, /checkout e /minha-conta NÃO ficam aqui: elas enviam
+# X-Robots-Tag noindex, e o Google só lê o noindex se puder rastrear (v8.8).
 Disallow: /admin/
-Disallow: /carrinho
-Disallow: /checkout
-Disallow: /minha-conta
 Disallow: /api/
 Disallow: /webhook/
 

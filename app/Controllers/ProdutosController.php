@@ -27,6 +27,10 @@ class ProdutosController extends Controller
             'title'       => SeoConteudo::PRODUTOS['title'],
             'description' => SeoConteudo::PRODUTOS['description'],
             'url'         => APP_URL . '/produtos',
+            'schema'      => SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
+                ['nome' => 'Início', 'url' => APP_URL . '/'],
+                ['nome' => 'Produtos'],
+            ])),
         ];
 
         $this->render('produtos/index', compact('categorias', 'produtos', 'meta'));
@@ -37,6 +41,13 @@ class ProdutosController extends Controller
         $cat = $this->categoria->findBySlug($catSlug);
         if (!$cat) { $this->notFound(); return; }
 
+        // O banco compara slug sem diferenciar maiúsculas: /produtos/BANHOS acharia a
+        // categoria. Redireciona para a URL canônica em vez de servir duplicata (v8.8).
+        if ($cat['slug'] !== $catSlug) {
+            self::redirecionar301(APP_URL . '/produtos/' . $cat['slug']);
+        }
+        $catSlug = $cat['slug'];
+
         $produtos   = $this->produto->allAtivos((int)$cat['id']);
         $categorias = $this->categoria->withProductCount();
 
@@ -45,13 +56,21 @@ class ProdutosController extends Controller
         $titulo = trim((string)($cat['seo_titulo'] ?? ''));
         $descr  = trim((string)($cat['seo_descricao'] ?? ''));
 
+        // Categoria sem produto ativo (ex.: Escalda Pés enquanto vazia): fora do índice
+        $semProdutos = empty($produtos);
+        if ($semProdutos) {
+            header('X-Robots-Tag: noindex, follow');
+        }
+
         $meta = [
+            'robots'      => $semProdutos ? 'noindex, follow' : null,
             'title'       => $titulo !== '' ? self::tituloComMarca($titulo)
                              : ($seoCat['title'] ?? self::tituloComMarca($cat['nome'])),
             'description' => $descr !== '' ? $descr
                              : ($seoCat['description'] ?? ($cat['descricao'] ?: "Produtos da categoria {$cat['nome']} da Iraná Natural.")),
             'url'         => APP_URL . '/produtos/' . $catSlug,
             'schema'      => SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
+                ['nome' => 'Início', 'url' => APP_URL . '/'],
                 ['nome' => 'Produtos', 'url' => APP_URL . '/produtos'],
                 ['nome' => $cat['nome']],
             ])),
@@ -63,12 +82,19 @@ class ProdutosController extends Controller
     public function show(string $catSlug, string $slug): void
     {
         $produto = $this->produto->findBySlug($slug);
-        if (!$produto || $produto['categoria_slug'] !== $catSlug) { $this->notFound(); return; }
+        if (!$produto) { $this->notFound(); return; }
+
+        // Caixa diferente (/produtos/banhos/ALVORADA) ou categoria errada/antiga
+        // (/produtos/incensos/alvorada): 301 para a URL canônica do banco (v8.8).
+        if ($produto['slug'] !== $slug || $produto['categoria_slug'] !== $catSlug) {
+            self::redirecionar301(APP_URL . '/produtos/' . $produto['categoria_slug'] . '/' . $produto['slug']);
+        }
 
         $imagens    = $this->produto->getImagens((int)$produto['id']);
         $relacionados = $this->produto->relacionados((int)$produto['id'], (int)$produto['categoria_id']);
 
         $imagemUrl = !empty($imagens) ? Helper::upload($imagens[0]['caminho']) : APP_URL . '/assets/images/og-default.jpg';
+        $imagensUrl = $imagens ? array_map(fn($i) => Helper::upload($i['caminho']), $imagens) : [$imagemUrl];
 
         $meta = [
             'title'       => self::tituloComMarca($produto['seo_titulo'] ?: $produto['nome']),
@@ -77,8 +103,9 @@ class ProdutosController extends Controller
             'image'       => $imagemUrl,
             'og_type'     => 'product',
             'schema'      => [SeoConteudo::jsonLd(SeoConteudo::produtoJsonLd(
-                $produto, APP_URL . '/produtos/' . $catSlug . '/' . $slug, $imagemUrl
+                $produto, APP_URL . '/produtos/' . $catSlug . '/' . $slug, $imagensUrl
             )), SeoConteudo::jsonLd(SeoConteudo::breadcrumbJsonLd([
+                ['nome' => 'Início', 'url' => APP_URL . '/'],
                 ['nome' => 'Produtos', 'url' => APP_URL . '/produtos'],
                 ['nome' => $produto['categoria_nome'], 'url' => APP_URL . '/produtos/' . $catSlug],
                 ['nome' => $produto['nome']],
@@ -86,6 +113,13 @@ class ProdutosController extends Controller
         ];
 
         $this->render('produtos/show', compact('produto', 'imagens', 'relacionados', 'meta'));
+    }
+
+    /** Redirecionamento permanente para a URL canônica (encerra a requisição). */
+    private static function redirecionar301(string $url): void
+    {
+        header('Location: ' . $url, true, 301);
+        exit;
     }
 
     /**

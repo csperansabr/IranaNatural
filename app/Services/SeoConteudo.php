@@ -60,6 +60,16 @@ class SeoConteudo
             'uso_titulo'  => 'Como preparar a infusão',
             'uso'         => '1 colher de chá em 200 ml de água quente, sem ferver (cerca de 80 °C), por 5 minutos. Não substitui acompanhamento médico. Gestantes, lactantes e crianças devem consumir sob orientação profissional.',
         ],
+        // v8.8: título e descrição do relatório de conteúdo (§5); texto só com o que as
+        // páginas dos dois tabacos já dizem. Sem bloco de uso até haver modo de uso cadastrado.
+        'tabacos' => [
+            'title'       => 'Tabacos Artesanais para Rituais | Iraná Natural',
+            'description' => 'Tabacos artesanais e misturas rituais preparados com intenção, para momentos de oração, meditação e introspecção.',
+            'h1'          => 'Tabacos Artesanais para Rituais',
+            'texto'       => [
+                'Os tabacos da Iraná Natural são preparados artesanalmente, com intenção, para acompanhar práticas de oração, meditação, contemplação e introspecção. O Entre Mundos é voltado ao silêncio interior, à intuição e à conexão espiritual. O Chama do Norte acompanha momentos de foco, coragem e alinhamento pessoal.',
+            ],
+        ],
     ];
 
     /** Conteúdo de SEO da categoria, ou null quando o slug não tem texto próprio. */
@@ -75,11 +85,18 @@ class SeoConteudo
     }
 
     /** JSON-LD da loja (OnlineStore) com a política de devolução, para a home. */
+    /** @id da loja: liga o OnlineStore da home ao seller das ofertas (v8.8). */
+    public static function lojaId(): string
+    {
+        return APP_URL . '/#loja';
+    }
+
     public static function lojaJsonLd(): array
     {
         return [
             '@context'  => 'https://schema.org',
             '@type'     => 'OnlineStore',
+            '@id'       => self::lojaId(),
             'name'      => APP_NAME,
             'url'       => APP_URL . '/',
             'logo'      => APP_URL . '/assets/images/logo.png',
@@ -91,7 +108,8 @@ class SeoConteudo
 
     /**
      * MerchantReturnPolicy conforme /trocas: arrependimento em até 7 dias corridos do
-     * recebimento, devolução pelo correio, frete de retorno por conta do cliente.
+     * recebimento, devolução pelo correio para a loja (Brasil), frete de retorno por conta
+     * do cliente; em defeito, avaria ou divergência o frete de retorno é da loja (v8.8).
      * Usada no OnlineStore (home) e no offers de cada produto.
      */
     public static function politicaDevolucao(): array
@@ -99,10 +117,13 @@ class SeoConteudo
         return [
             '@type'                => 'MerchantReturnPolicy',
             'applicableCountry'    => 'BR',
+            'returnPolicyCountry'  => 'BR',
             'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
             'merchantReturnDays'   => self::DIAS_DEVOLUCAO,
             'returnMethod'         => 'https://schema.org/ReturnByMail',
             'returnFees'           => 'https://schema.org/ReturnFeesCustomerResponsibility',
+            'customerRemorseReturnFees' => 'https://schema.org/ReturnFeesCustomerResponsibility',
+            'itemDefectReturnFees' => 'https://schema.org/FreeReturn',
             'merchantReturnLink'   => APP_URL . '/trocas',
         ];
     }
@@ -113,14 +134,15 @@ class SeoConteudo
      * prazo fixos e o frete é configurado no Merchant Center (decisão de 16/12/2026).
      * Sem aggregateRating/review: a loja não coleta avaliações de produto.
      */
-    public static function produtoJsonLd(array $produto, string $url, string $imagemUrl): array
+    public static function produtoJsonLd(array $produto, string $url, array $imagens): array
     {
         return [
             '@context'    => 'https://schema.org',
             '@type'       => 'Product',
             'name'        => $produto['nome'],
+            'sku'         => 'IRN-' . (int)$produto['id'], // mesmo g:id do feed do Merchant Center (v8.8)
             'description' => strip_tags($produto['descricao_curta'] ?: ''),
-            'image'       => $imagemUrl,
+            'image'       => array_values($imagens),
             'url'         => $url,
             'brand'       => ['@type' => 'Brand', 'name' => APP_NAME],
             'offers'      => [
@@ -132,7 +154,7 @@ class SeoConteudo
                                     ? 'https://schema.org/InStock'
                                     : 'https://schema.org/OutOfStock',
                 'itemCondition' => 'https://schema.org/NewCondition',
-                'seller'        => ['@type' => 'Organization', 'name' => APP_NAME],
+                'seller'        => ['@type' => 'OnlineStore', '@id' => self::lojaId(), 'name' => APP_NAME],
                 'hasMerchantReturnPolicy' => self::politicaDevolucao(),
             ],
         ];

@@ -28,7 +28,7 @@ define('EMAIL_NOREPLY',  'noreply@irananatural.com.br');
 define('UPLOAD_DIR',     PUBLIC_DIR . '/uploads/');
 define('UPLOAD_URL',     APP_URL . '/uploads/');
 define('ADMIN_SESSION',  'iran_admin_user');
-define('INSTAGRAM_URL',  'https://instagram.com/irana.natural');
+define('INSTAGRAM_URL',  'https://www.instagram.com/irana.natural/'); // URL final (sem redirect), igual ao sameAs do JSON-LD
 define('TIMEZONE',       'America/Sao_Paulo');
 
 // ── Política de sessão do cliente (site público) ────────────────

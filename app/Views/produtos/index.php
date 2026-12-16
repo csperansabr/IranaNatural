@@ -32,7 +32,9 @@
                         Todos os produtos
                     </a>
                 </li>
-                <?php foreach ($categorias as $c): ?>
+                <?php foreach ($categorias as $c):
+                    // Categoria sem produto ativo não recebe link (página vazia), v8.8
+                    if ((int)$c['total_produtos'] === 0 && (empty($cat) || $cat['slug'] !== $c['slug'])) continue; ?>
                 <li>
                     <a href="<?= APP_URL ?>/produtos/<?= $c['slug'] ?>"
                        class="<?= (!empty($cat) && $cat['slug'] === $c['slug']) ? 'active' : '' ?>">
@@ -122,8 +124,10 @@
         <?php foreach ($seoCat['texto'] as $paragrafo): ?>
         <p><?= htmlspecialchars($paragrafo, ENT_QUOTES, 'UTF-8') ?></p>
         <?php endforeach; ?>
+        <?php if (!empty($seoCat['uso'])): ?>
         <h2><?= htmlspecialchars($seoCat['uso_titulo'], ENT_QUOTES, 'UTF-8') ?></h2>
         <p><?= htmlspecialchars($seoCat['uso'], ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
     </div>
 </section>
 <?php endif; ?>

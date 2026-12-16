@@ -48,6 +48,7 @@ $router->post('carrinho/adicionar',   'CarrinhoController', 'adicionar');
 $router->post('carrinho/atualizar',   'CarrinhoController', 'atualizar');
 $router->post('carrinho/remover',     'CarrinhoController', 'remover');
 $router->get('carrinho/mini',         'CarrinhoController', 'mini');
+$router->get('carrinho/token',        'CarrinhoController', 'token');   // v8.8 CSRF sob demanda
 
 // ── Checkout ────────────────────────────────────────────────────
 $router->get('checkout',                    'CheckoutController', 'index');

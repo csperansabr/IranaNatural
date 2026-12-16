@@ -37,6 +37,12 @@ abstract class Controller
     public function notFound(): void
     {
         http_response_code(404);
+        // 404 sem canonical e fora do índice (v8.8)
+        $meta = [
+            'title'       => 'Página não encontrada — ' . APP_NAME,
+            'description' => 'A página procurada não existe. Veja os produtos da ' . APP_NAME . '.',
+            'robots'      => 'noindex',
+        ];
         $content = '';
         $layout = APP_VIEWS_DIR . '/layouts/default.php';
         ob_start();

@@ -35,12 +35,25 @@ class SitemapController extends Controller
         }
 
         try {
+            // lastmod da categoria = produto ativo mais recente dela; o de /produtos =
+            // o mais recente de todos (v8.8). Institucionais seguem sem lastmod.
+            $maisRecente = null;
             foreach ((new Categoria())->withProductCount() as $cat) {
                 if ((int) $cat['total_produtos'] === 0) {
                     continue;
                 }
-                $urls[] = ['loc' => APP_URL . '/produtos/' . $cat['slug'], 'lastmod' => null, 'freq' => 'weekly', 'prio' => '0.8'];
+                $lastmod = $cat['produtos_atualizados_em'] ?? null;
+                if ($lastmod && (!$maisRecente || strtotime((string) $lastmod) > strtotime((string) $maisRecente))) {
+                    $maisRecente = $lastmod;
+                }
+                $urls[] = ['loc' => APP_URL . '/produtos/' . $cat['slug'], 'lastmod' => $lastmod, 'freq' => 'weekly', 'prio' => '0.8'];
             }
+            foreach ($urls as &$u) {
+                if ($u['loc'] === APP_URL . '/produtos') {
+                    $u['lastmod'] = $maisRecente;
+                }
+            }
+            unset($u);
 
             foreach ((new Produto())->allAtivos() as $p) {
                 $urls[] = [

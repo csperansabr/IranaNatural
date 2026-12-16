@@ -6,7 +6,7 @@ Guia de contexto para o Claude trabalhar neste repositório. Documentação téc
 
 E-commerce artesanal de produtos naturais (incensos, chás, banhos de erva, escalda-pés) com painel administrativo integrado (pedidos, vendas, clientes, produtos, estoque, insumos, ficha técnica, produção, compras, importação CSV/XLSX).
 
-- Versão atual: **8.7** (indexação e SEO técnico: HEAD, noindex, JSON-LD de produto; ver histórico de sprints em `docs/PROJETO.md`).
+- Versão atual: **8.8** (SEO técnico e desempenho: sessão sob demanda, 301 canônicos, cache de estáticos, imagens leves; ver histórico de sprints em `docs/PROJETO.md`).
 - Idioma do código, comentários, UI e commits: **português (pt-BR)**. Responder sempre em português.
 
 ## Stack e ambientes
@@ -81,6 +81,7 @@ Caminhos físicos só via constantes de `config/paths.php`: `ROOT, PUBLIC_DIR, A
 - **Frete**: Melhor Envio (token JWT sandbox/produção na tabela `configuracoes`, editado em `/admin/configuracoes`) + opções locais `FRETE_LOCAIS` (retirada, Uber, motoboy). Frete vai como item separado no payload InfinitePay.
 - **Carrinho**: identificado por `sessao_id` + `cliente_id`; no login/cadastro `Carrinho::mergeOuMigrar()` soma quantidades limitadas ao estoque e descarta inativos.
 - **Insumos**: custo médio ponderado; ficha técnica liga produto → insumos; produção baixa insumos.
+- **Sessão do site sob demanda** (v8.8): `public/index.php` só chama `Session::start()` com cookie `iran_sess` ou nas rotas `minha-conta|carrinho|checkout|contato|api`. Rota pública nova que precise de sessão/CSRF entra nessa lista; formulário em página pública sem sessão busca o token em `/carrinho/token` (ver `main.js`).
 - **Sessão cliente**: 30 min inatividade / 8 h absoluta. **Sessão admin**: 2 h / 8 h. 2FA TOTP com segredo cifrado AES-256-GCM (`TOTP_ENCRYPTION_KEY`) e 8 códigos de recuperação bcrypt.
 - **Novo admin**: criado sem senha → convite por e-mail (token 256 bits, SHA-256 no banco, 24 h) → wizard senha (12+ ULNS) + 2FA + códigos → commit atômico.
 

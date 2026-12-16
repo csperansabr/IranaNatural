@@ -34,6 +34,18 @@ RewriteCond %{HTTP_HOST} !^127\.0\.0\.1$ [NC]
 RewriteCond %{THE_REQUEST} ^\S+\s([^?\s]*)
 RewriteRule ^ https://%{HTTP_HOST}%1 [L,R=301,NE]
 
+# ── URLs canônicas (v8.8) ─────────────────────────────────────────────────────
+# /index.php e o parâmetro interno ?url= não são URLs públicas: 301 para a home.
+RewriteCond %{THE_REQUEST} ^\S+\s/index\.php[\s?/] [NC,OR]
+RewriteCond %{THE_REQUEST} ^\S+\s[^?\s]*\?(\S*&)?url= [NC]
+RewriteRule ^ /? [R=301,L]
+
+# Barra final: /sobre/ → /sobre (mantém a query). Diretórios reais (/admin/,
+# /assets/) ficam de fora; a raiz "/" não casa com o padrão.
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{THE_REQUEST} ^\S+\s(/[^?\s]*[^/?\s])/+(\?\S*)?\s
+RewriteRule ^ %1 [R=301,L,NE]
+
 # ── Headers de segurança HTTP ─────────────────────────────────────────────────
 # Complementam os headers enviados via PHP (SecurityHeaders.php).
 # mod_headers é comum em HostGator cPanel.
@@ -56,6 +68,18 @@ RewriteRule ^ https://%{HTTP_HOST}%1 [L,R=301,NE]
 
     # HSTS — ativo em HTTPS (evita downgrade attacks)
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+
+    # ── Cache de arquivos estáticos (v8.8) ───────────────────────────────────
+    # CSS/JS com ?v=<data do arquivo> (layout): o nome muda a cada deploy → 1 ano.
+    <FilesMatch "\.(css|js)$">
+        <If "%{QUERY_STRING} =~ /(^|&)v=/">
+            Header set Cache-Control "public, max-age=31536000, immutable"
+        </If>
+    </FilesMatch>
+    # Imagens, vídeos e fontes: 30 dias (imagem trocada no admin ganha nome novo).
+    <FilesMatch "\.(png|jpe?g|webp|gif|svg|ico|mp4|woff2?)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
 </IfModule>
 
 # ── Roteamento ────────────────────────────────────────────────────────────────

@@ -27,6 +27,7 @@
                 <img src="<?= Helper::upload($imagens[0]['caminho']) ?>"
                      alt="<?= htmlspecialchars($produto['nome'], ENT_QUOTES, 'UTF-8') ?>"
                      id="galeria-img-principal"
+                     fetchpriority="high"
                      onerror="this.onerror=null;this.src='<?= APP_URL ?>/assets/images/placeholder.svg'">
                 <?php if ($multiImg): ?>
                 <button class="galeria-prev" id="galeria-prev" aria-label="Imagem anterior">&#8249;</button>
@@ -91,7 +92,8 @@
             <div class="produto-cta-buttons">
                 <?php if ($produto['estoque_atual'] > 0): ?>
                 <form class="form-add-carrinho" action="<?= APP_URL ?>/carrinho/adicionar" method="POST" style="display:flex;align-items:center;gap:0.75rem;">
-                    <input type="hidden" name="_csrf" value="<?= \App\Core\Session::csrfToken() ?>">
+                    <?php // Sem sessão o token vem de /carrinho/token no clique (main.js), v8.8 ?>
+                    <input type="hidden" name="_csrf" value="<?= session_status() === PHP_SESSION_ACTIVE ? \App\Core\Session::csrfToken() : '' ?>">
                     <input type="hidden" name="produto_id" value="<?= (int)$produto['id'] ?>">
                     <div class="carrinho-item__qty">
                         <button type="button" class="qty-btn qty-btn--minus" onclick="adjustQty(this,-1)" aria-label="Diminuir">−</button>

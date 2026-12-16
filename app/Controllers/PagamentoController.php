@@ -11,7 +11,7 @@ class PagamentoController extends Controller
     {
         $meta = [
             'title'       => 'Formas de Pagamento — Iraná Natural',
-            'description' => 'Aceitamos PIX e cartão de crédito via InfinitePay no checkout online seguro. Dinheiro aceito exclusivamente na retirada pessoal. Pagamentos processados pela InfinitePay, certificada PCI DSS.',
+            'description' => 'Pague com PIX ou cartão de crédito no checkout online seguro da InfinitePay. Dinheiro é aceito só na retirada pessoal.',
             'url'         => APP_URL . '/pagamento',
         ];
 

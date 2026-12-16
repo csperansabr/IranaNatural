@@ -15,7 +15,7 @@ class ContatoController extends Controller
         $csrf  = Session::csrfToken();
 
         $meta = [
-            'title'       => 'Contato — ' . APP_NAME,
+            'title'       => 'Contato e WhatsApp — ' . APP_NAME,
             'description' => 'Fale com a Iraná Natural pelo WhatsApp (51) 99229-6036, por e-mail ou pelo formulário. Atendimento de segunda a sexta das 9h às 18h e sábado das 9h às 13h.',
             'url'         => APP_URL . '/contato',
         ];

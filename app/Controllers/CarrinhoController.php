@@ -188,11 +188,28 @@ class CarrinhoController extends Controller
     // ── GET /carrinho/mini (AJAX badge) ──────────────────────────
     public function mini(): void
     {
+        // Sem sessão (visitante sem cookie): carrinho vazio, sem criar sessão nem
+        // registro de carrinho só para mostrar o badge (v8.8).
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            $this->json(['count' => 0, 'total' => Helper::money(0)]);
+            return;
+        }
         $carrinho = $this->getCarrinho();
         $this->json([
             'count' => $this->carrinhoModel->getCount($carrinho['id']),
             'total' => Helper::money($this->carrinhoModel->getTotal($carrinho['id'])),
         ]);
+    }
+
+    // ── GET /carrinho/token ──────────────────────────────────────
+    // Token CSRF para o botão "Adicionar ao carrinho" de quem ainda não tinha
+    // sessão quando a página de produto foi gerada (v8.8). A rota abre a sessão
+    // (prefixo carrinho/ em public/index.php); outra origem não consegue ler a
+    // resposta (sem CORS), então o token continua secreto.
+    public function token(): void
+    {
+        header('Cache-Control: no-store');
+        $this->json(['csrf' => Session::csrfToken()]);
     }
 
     // ── Helper: obtém ou cria carrinho da sessão atual ───────────

@@ -147,6 +147,13 @@ function mostrarToast(msg, tipo = 'success') {
             if (btn) { btn.disabled = true; btn.textContent = 'Adicionando…'; }
 
             try {
+                // Página gerada sem sessão: busca o token CSRF antes do POST (v8.8)
+                if (!fd.get('_csrf')) {
+                    const t = await (await fetch('/carrinho/token', { credentials: 'same-origin' })).json();
+                    fd.set('_csrf', t.csrf || '');
+                    const campo = form.querySelector('input[name="_csrf"]');
+                    if (campo) campo.value = t.csrf || '';
+                }
                 const res  = await fetch('/carrinho/adicionar', { method: 'POST', body: fd });
                 const data = await res.json();
 

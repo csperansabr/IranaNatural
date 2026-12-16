@@ -1391,3 +1391,44 @@ Nenhuma mudança.
 
 ### Rollback
 Reverter o commit (só código; sem migration).
+
+## Sprint v8.8 — SEO técnico e desempenho (2026-12-16)
+
+### Objetivo
+Aplicar os ajustes da auditoria de SEO técnico de 16/12/2026 (Claude Doc "Iraná Natural: auditoria de SEO técnico (v8.7)") que não dependem de dados do Cleiton: peso de imagens, sessão e cache, URLs duplicadas, robots.txt, sitemap e JSON-LD.
+
+### O que mudou
+- **Sessão sob demanda** (`public/index.php`): `Session::start()` só roda quando o visitante já tem o cookie `iran_sess` ou a rota é `minha-conta*`, `carrinho*` (menos `carrinho/mini`), `checkout*`, `contato*` ou `api*`. Página pública de quem não tem sessão sai sem `Set-Cookie` e com `Cache-Control: no-cache` (antes `no-store` + `Expires 1981`, herdados do `session.cache_limiter`), o que libera o back/forward cache. `$_GET['url']` não-string é ignorado.
+- **CSRF do "Adicionar ao carrinho"**: a página de produto gerada sem sessão leva `_csrf` vazio; o `main.js` busca o token em `GET /carrinho/token` (nova rota, `CarrinhoController::token`, abre a sessão e responde `no-store`) antes do POST. A verificação em `/carrinho/adicionar` continua igual. `/carrinho/mini` sem sessão responde carrinho vazio sem criar sessão nem registro em `carrinhos`.
+- **URLs canônicas**: `ProdutosController` responde 301 quando o slug da URL difere do banco (caixa alta) e quando o produto é pedido em outra categoria (antes 404); canonical e breadcrumb usam o slug do banco. `public/.htaccess`: 301 de barra final (`/sobre/` → `/sobre`, mantém a query; diretórios reais ficam de fora) e de `/index.php` ou `?url=` para a home.
+- **robots.txt**: saíram os `Disallow` de `/carrinho`, `/checkout` e `/minha-conta` (o Google precisa rastrear para ler o `X-Robots-Tag: noindex`, que continua). Ficam `/admin/`, `/api/` e `/webhook/`. Isto muda a decisão registrada na v8.7.
+- **Categoria vazia** (Escalda Pés): fora da barra lateral de `/produtos` e das categorias; a página responde `noindex, follow` (header e meta) enquanto não tiver produto ativo.
+- **404**: title "Página não encontrada", `meta robots noindex`, sem canonical nem `og:url` (o layout só imprime os dois quando `$meta['url']` existe).
+- **JSON-LD** (`SeoConteudo`): `Product` com `sku` = `IRN-{id}` (mesmo `g:id` do feed) e `image` com todas as fotos; `seller` aponta para o `OnlineStore` da home via `@id` (`APP_URL/#loja`); política de devolução com `returnPolicyCountry` BR, `customerRemorseReturnFees` (cliente) e `itemDefectReturnFees` = `FreeReturn` (defeito, avaria e divergência, conforme `/trocas`). `BreadcrumbList` começa em "Início" e `/produtos` ganhou o seu.
+- **Categoria Tabacos**: title, meta, H1 e texto em `SeoConteudo::CATEGORIAS['tabacos']` (proposta do relatório de conteúdo §5; texto só com o que as páginas dos produtos já dizem, sem bloco de uso). O bloco "Como usar" da categoria passou a ser opcional na view.
+- **Sitemap**: `lastmod` nas categorias (produto ativo mais recente) e em `/produtos` (`Categoria::withProductCount()` traz `produtos_atualizados_em`).
+- **Imagens**: `logo.png` 1024 px/1,5 MB → 512 px/22 KB (mesmo nome, usado no admin e no JSON-LD); novo `logo-192.png` (6 KB) no cabeçalho e rodapé, com `width`/`height` (`.footer-logo` ganhou `width: auto`); `og-default.jpg` 1729×910/2,3 MB → 1200×630/106 KB. Imagem principal do produto com `fetchpriority="high"`.
+- **Cache de estáticos** (`public/.htaccess`): CSS/JS com `?v=` → `max-age=31536000, immutable`; imagens, vídeos e fontes → 30 dias. `masks.js` ganhou `?v=filemtime`.
+- **Metadados**: metas de `/pagamento` e `/como-comprar` encurtadas; titles de `/sobre` ("Nossa História: Ervas e Produção Artesanal") e `/contato` ("Contato e WhatsApp"). Instagram do rodapé com a URL final `https://www.instagram.com/irana.natural/`.
+
+### Fica para depois (depende do Cleiton)
+Fotos dos produtos em PNG de 2–3 MB no servidor (conversão exige backup de `uploads/`), textos de produto pelo painel (relatório de conteúdo), `/envio` e `/trocas`, `shippingDetails`, destaques fixos da home e lastmod só de conteúdo (migration). Perguntas D-01 a D-17 no relatório da auditoria.
+
+### Banco
+Nenhuma mudança.
+
+### Testes (2026-12-16, container com MariaDB + Apache 2.4 e o `.htaccess` do projeto)
+- `php -l` em todos os PHP alterados.
+- Sem cookie: `/`, `/produtos`, categoria, produto, 404 e sitemap sem `Set-Cookie`; `/carrinho`, `/contato`, `/minha-conta/login` criam sessão. Página de produto com `_csrf` vazio → `GET /carrinho/token` → `POST /carrinho/adicionar` ok; token errado → 403; `/carrinho/mini` conta o item.
+- 301: `/produtos/BANHOS`, `/produtos/banhos/ALVORADA`, `/produtos/incensos/alvorada`, `/sobre/`, `/sobre/?a=1` (mantém query), `/index.php`, `/index.php?url=sobre`, `/?url=sobre`. Sem mudança: `/`, `/admin` → `/admin/`, `/admin/login`, `/public/index.php` 403, `/.env` 403, `/assets/` 403.
+- Cabeçalhos: `style.css?v=` com 1 ano immutable, `logo-192.png` 30 dias, HTML público `no-cache`, sitemap `public, max-age=3600`; Escalda Pés `X-Robots-Tag: noindex, follow`.
+- JSON-LD de produto e breadcrumb decodificam com os campos novos.
+
+### Pós-deploy
+- Depois do envio, limpar o cache do Cloudflare (logo e og-default mantêm o nome).
+- `curl -sI https://irananatural.com.br/ | grep -iE "set-cookie|cache-control"` (sem cookie, `no-cache`); `curl -sI https://irananatural.com.br/produtos/BANHOS` (301); `curl -sI "https://irananatural.com.br/assets/css/style.css?v=1" | grep -i cache-control`.
+- Adicionar um produto ao carrinho numa janela anônima (fluxo do token) e concluir até a tela de pagamento.
+- Search Console: reenviar o sitemap, inspecionar e pedir indexação de `/produtos/banhos`, `/produtos/tabacos` e dos 8 produtos ainda não lidos; Teste de pesquisa aprimorada num produto.
+
+### Rollback
+Reverter o commit (só código e assets; sem migration). Se o Apache recusar o bloco `<If>` de cache (erro 500 em CSS/JS), remover só esse bloco do `public/.htaccess`.
