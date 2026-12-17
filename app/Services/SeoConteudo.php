@@ -108,8 +108,8 @@ class SeoConteudo
 
     /**
      * MerchantReturnPolicy conforme /trocas: arrependimento em até 7 dias corridos do
-     * recebimento, devolução pelo correio para a loja (Brasil), frete de retorno por conta
-     * do cliente; em defeito, avaria ou divergência o frete de retorno é da loja (v8.8).
+     * recebimento, devolução pelo correio para a loja (Brasil), frete de retorno grátis em
+     * todos os casos: arrependimento (CDC art. 49, v8.10), defeito, avaria ou divergência.
      * Usada no OnlineStore (home) e no offers de cada produto.
      */
     public static function politicaDevolucao(): array
@@ -121,8 +121,8 @@ class SeoConteudo
             'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
             'merchantReturnDays'   => self::DIAS_DEVOLUCAO,
             'returnMethod'         => 'https://schema.org/ReturnByMail',
-            'returnFees'           => 'https://schema.org/ReturnFeesCustomerResponsibility',
-            'customerRemorseReturnFees' => 'https://schema.org/ReturnFeesCustomerResponsibility',
+            'returnFees'           => 'https://schema.org/FreeReturn',
+            'customerRemorseReturnFees' => 'https://schema.org/FreeReturn',
             'itemDefectReturnFees' => 'https://schema.org/FreeReturn',
             'merchantReturnLink'   => APP_URL . '/trocas',
         ];

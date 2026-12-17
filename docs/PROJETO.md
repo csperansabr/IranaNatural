@@ -1,6 +1,6 @@
 # Iraná Natural — Documentação Técnica do Projeto
 
-> **Última atualização:** 2026-12-05
+> **Última atualização:** 2026-12-17
 > **Versão do sistema:** 8.1 — Reestruturação de pastas (docroot `public/`)
 > **Status:** Desenvolvimento ativo — pré-deploy de produção
 
@@ -1466,3 +1466,28 @@ Trocar as fotos de 1–3 MB (PNG e JPEG de 3000×4000) por versões leves e padr
 
 ### Rollback
 Rodar `rollback-imagens.sql` (as páginas voltam aos arquivos originais, que continuam no servidor até o passo 6) e reverter o commit. A migration pode ficar (colunas opcionais) ou sair pelo bloco de ROLLBACK dela.
+
+---
+
+## Sprint v8.10 — Frete de devolução grátis no arrependimento (2026-12-17)
+
+### Objetivo
+Alinhar a política de trocas ao CDC art. 49: no arrependimento (7 dias corridos do recebimento) o frete de retorno passa a ser por conta da loja. Decisão do Cleiton em 17/12/2026, a partir do achado T-05 da auditoria. Recomendado confirmar com o jurídico.
+
+### O que mudou
+- `app/Views/trocas/index.php`: quatro frases sobre o frete de retorno no arrependimento (passo "instruções de envio", seção "Arrependimento de compra" e seção "Frete reverso"). Agora a loja envia o código de postagem em todos os casos e o cliente não paga o envio de volta.
+- `app/Services/SeoConteudo.php` → `politicaDevolucao()` (usada no `OnlineStore` da home e no `offers` de cada `Product`): `returnFees` e `customerRemorseReturnFees` passam de `ReturnFeesCustomerResponsibility` para `FreeReturn`. `itemDefectReturnFees` continua `FreeReturn`.
+- Sem mudança de banco.
+
+### Mantido de propósito (pendente de decisão do Cleiton)
+- O reembolso no arrependimento continua sem devolver o frete da compra original (seções "Arrependimento de compra" e "Reembolso"). O CDC art. 49, parágrafo único, fala em devolver "os valores eventualmente pagos", o que normalmente inclui o frete de ida.
+- Exigência de produto lacrado e sem sinais de uso, e o fluxo só pelo WhatsApp (resto do achado T-05).
+- `/garantia` não fala de arrependimento e não foi alterada.
+
+### Implantação
+1. `ftp-sync.ps1 -DryRun` → ok do Cleiton → envio sem `-Delete` (só os dois arquivos PHP e este documento).
+2. Limpar o cache do Cloudflare de `/trocas` e conferir o JSON-LD da home e de um produto no Teste de pesquisa aprimorada.
+3. No Merchant Center, ajustar a política de devolução para frete de devolução grátis (o Merchant não lê a do site automaticamente quando há uma configurada lá).
+
+### Rollback
+Reverter o commit e publicar os dois arquivos.

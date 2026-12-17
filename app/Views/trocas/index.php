@@ -68,7 +68,7 @@
             <div class="passo-item">
                 <div class="passo-numero" aria-hidden="true">2</div>
                 <h3>Devolva o produto</h3>
-                <p>Após a análise inicial pelo WhatsApp, você receberá instruções de envio. Para defeito, avaria ou produto divergente, a Iraná Natural envia o código de postagem. Para arrependimento, o frete de retorno é por conta do cliente.</p>
+                <p>Após a análise inicial pelo WhatsApp, você receberá instruções de envio. Em todos os casos (arrependimento, defeito, avaria ou produto divergente), a Iraná Natural envia o código de postagem e o frete de retorno não tem custo para você.</p>
             </div>
 
             <div class="passo-item">
@@ -92,7 +92,7 @@
                 <li>Estar lacrado e na embalagem original, sem sinais de abertura ou uso;</li>
                 <li>Ser devolvido fisicamente à Iraná Natural em perfeitas condições.</li>
             </ul>
-            <p>O <strong>frete de retorno é de responsabilidade do cliente</strong>. O reembolso cobre apenas o valor do produto — o frete pago na compra original não é reembolsado. O valor devolvido é processado em até 3 dias úteis após o recebimento e aprovação do produto.</p>
+            <p>O <strong>frete de retorno é por conta da Iraná Natural</strong>: você recebe o código de postagem pelo WhatsApp e não paga nada pelo envio. O reembolso cobre apenas o valor do produto — o frete pago na compra original não é reembolsado. O valor devolvido é processado em até 3 dias úteis após o recebimento e aprovação do produto.</p>
 
             <div class="alerta-info">
                 <strong>Atenção:</strong> o prazo de 7 dias começa a contar na data em que o produto é entregue, não na data do pedido. Solicitações fora do prazo não podem ser aceitas como arrependimento, mas podem ser analisadas sob outros critérios se houver defeito ou divergência.
@@ -123,12 +123,12 @@
         <div class="institucional-conteudo">
 
             <h2>Frete reverso</h2>
-            <p>O responsável pelo custo do envio de retorno varia conforme o motivo da solicitação:</p>
+            <p>O frete de retorno é sempre por conta da Iraná Natural, qualquer que seja o motivo da solicitação:</p>
             <ul>
                 <li><strong>Defeito de fabricação</strong> — frete de retorno por conta da <strong>Iraná Natural</strong>. Você recebe as instruções de postagem pelo WhatsApp e não paga nada pelo envio;</li>
                 <li><strong>Avaria no transporte</strong> — frete de retorno por conta da <strong>Iraná Natural</strong>;</li>
                 <li><strong>Produto divergente</strong> — frete de retorno por conta da <strong>Iraná Natural</strong>;</li>
-                <li><strong>Arrependimento de compra</strong> — frete de retorno por conta do <strong>cliente</strong>. O produto deve ser enviado por Correios ou transportadora à escolha do cliente, com rastreamento.</li>
+                <li><strong>Arrependimento de compra</strong> — frete de retorno por conta da <strong>Iraná Natural</strong>. Você recebe o código de postagem pelo WhatsApp e não paga nada pelo envio.</li>
             </ul>
             <p>Em todos os casos, o produto deve ser embalado com cuidado para evitar danos durante o transporte de retorno. Produtos que cheguem danificados por embalagem inadequada no envio de volta podem ter a solicitação impactada pela análise.</p>
 
