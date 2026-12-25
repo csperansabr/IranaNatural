@@ -1490,3 +1490,22 @@ Alinhar a política de trocas ao CDC art. 49: no arrependimento (7 dias corridos
 
 ### Rollback
 Reverter o commit e publicar os dois arquivos.
+
+---
+
+## Sprint v8.11 — Data de publicação do vídeo com hora e fuso (2026-12-25)
+
+### Objetivo
+Corrigir os dois avisos do Search Console no vídeo da home: "Falta o fuso horário da propriedade datetime uploadDate" e "O valor de datetime para uploadDate não é válido". O `VideoObject` trazia só a data (`2026-12-13`).
+
+### O que mudou
+- `app/Controllers/HomeController.php`: `uploadDate` passa a `2026-12-13T12:05:30-03:00` (ISO 8601 com hora e fuso de Brasília; horário do arquivo de vídeo publicado em 13/12). O valor é fixo de propósito: só muda se o vídeo for trocado.
+- Sem mudança de banco.
+- Branch criada sobre a v8.9 (versão em produção).
+
+### Implantação
+1. `ftp-sync.ps1 -DryRun` → ok do Cleiton → envio sem `-Delete`.
+2. Conferir a home no Teste de pesquisa aprimorada e clicar em "Validar correção" no Search Console.
+
+### Rollback
+Reverter o commit e publicar o `HomeController.php`.
