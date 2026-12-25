@@ -1469,23 +1469,22 @@ Rodar `rollback-imagens.sql` (as páginas voltam aos arquivos originais, que con
 
 ---
 
-## Sprint v8.10 — Frete de devolução grátis no arrependimento (2026-12-17)
+## Sprint v8.10 — Arrependimento conforme CDC art. 49 (2026-12-25)
 
 ### Objetivo
-Alinhar a política de trocas ao CDC art. 49: no arrependimento (7 dias corridos do recebimento) o frete de retorno passa a ser por conta da loja. Decisão do Cleiton em 17/12/2026, a partir do achado T-05 da auditoria. Recomendado confirmar com o jurídico.
+Alinhar a política de trocas ao CDC art. 49: no arrependimento (7 dias corridos do recebimento) o frete de retorno passa a ser por conta da loja. Decisão do Cleiton em 25/12/2026 ("siga as premissas do art. 49 do CDC"): no arrependimento, frete de retorno por conta da loja, reembolso de todo o valor pago incluindo o frete de ida, sem exigir produto lacrado, e canal além do WhatsApp (página de Contato). Recomendado confirmar com o jurídico.
 
 ### O que mudou
-- `app/Views/trocas/index.php`: quatro frases sobre o frete de retorno no arrependimento (passo "instruções de envio", seção "Arrependimento de compra" e seção "Frete reverso"). Agora a loja envia o código de postagem em todos os casos e o cliente não paga o envio de volta.
+- `app/Views/trocas/index.php`: quatro frases sobre o frete de retorno no arrependimento (passo "instruções de envio", seção "Arrependimento de compra" e seção "Frete reverso"). Agora a loja envia o código de postagem em todos os casos e o cliente não paga o envio de volta. Também: reembolso do frete de ida (seção "Arrependimento de compra" e alerta de "Reembolso e estorno"); exigência de produto lacrado substituída por "abrir a embalagem não impede a devolução"; acionamento também pela página de Contato; e "compras feitas pelo site e pelo WhatsApp".
 - `app/Services/SeoConteudo.php` → `politicaDevolucao()` (usada no `OnlineStore` da home e no `offers` de cada `Product`): `returnFees` e `customerRemorseReturnFees` passam de `ReturnFeesCustomerResponsibility` para `FreeReturn`. `itemDefectReturnFees` continua `FreeReturn`.
 - Sem mudança de banco.
 
-### Mantido de propósito (pendente de decisão do Cleiton)
-- O reembolso no arrependimento continua sem devolver o frete da compra original (seções "Arrependimento de compra" e "Reembolso"). O CDC art. 49, parágrafo único, fala em devolver "os valores eventualmente pagos", o que normalmente inclui o frete de ida.
-- Exigência de produto lacrado e sem sinais de uso, e o fluxo só pelo WhatsApp (resto do achado T-05).
-- `/garantia` não fala de arrependimento e não foi alterada.
+### Fora do escopo
+- Regras de defeito, avaria e divergência (30 dias, frete por conta da loja) não mudaram.
+- `/garantia` não trata de arrependimento e não foi alterada.
 
 ### Implantação
-1. `ftp-sync.ps1 -DryRun` → ok do Cleiton → envio sem `-Delete` (só os dois arquivos PHP e este documento).
+1. `ftp-sync.ps1 -DryRun` → ok do Cleiton → envio sem `-Delete` (arquivos desta versão e do uploadDate).
 2. Limpar o cache do Cloudflare de `/trocas` e conferir o JSON-LD da home e de um produto no Teste de pesquisa aprimorada.
 3. No Merchant Center, ajustar a política de devolução para frete de devolução grátis (o Merchant não lê a do site automaticamente quando há uma configurada lá).
 

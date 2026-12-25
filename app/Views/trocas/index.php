@@ -25,7 +25,7 @@
             <div class="valor-item">
                 <div class="valor-icon" aria-hidden="true">💭</div>
                 <h3>Arrependimento de compra</h3>
-                <p>Mudou de ideia após receber o pedido? Você pode devolver o produto em até <strong>7 dias corridos</strong> do recebimento, sem precisar justificar — desde que esteja lacrado e sem sinais de uso.</p>
+                <p>Mudou de ideia após receber o pedido? Você pode devolver o produto em até <strong>7 dias corridos</strong> do recebimento, sem precisar justificar. Devolvemos todo o valor pago, inclusive o frete, e o envio de volta fica por nossa conta.</p>
             </div>
 
             <div class="valor-item">
@@ -55,7 +55,7 @@
         <div class="section-header">
             <span class="label-small">Passo a passo</span>
             <h2>Como solicitar troca ou devolução</h2>
-            <p style="color:var(--texto-medio);max-width:520px;margin:0.75rem auto 0">Tudo é feito pelo WhatsApp. Nossa equipe orienta cada etapa e informa o prazo de resolução após a análise do caso.</p>
+            <p style="color:var(--texto-medio);max-width:520px;margin:0.75rem auto 0">Você pode acionar pelo WhatsApp ou pela página de <a href="<?= APP_URL ?>/contato">Contato</a>. Nossa equipe orienta cada etapa e informa o prazo de resolução após a análise do caso.</p>
         </div>
 
         <div class="passos-grid">
@@ -86,13 +86,13 @@
         <div class="institucional-conteudo">
 
             <h2>Arrependimento de compra</h2>
-            <p>O direito de arrependimento é garantido pelo <strong>CDC art. 49</strong> para compras realizadas fora de estabelecimentos comerciais — o que inclui todas as compras feitas pelo WhatsApp. Você tem <strong>7 dias corridos</strong> a partir da data de recebimento para solicitar a devolução, sem precisar apresentar justificativa.</p>
-            <p>Para que a devolução por arrependimento seja aceita, o produto deve:</p>
+            <p>O direito de arrependimento é garantido pelo <strong>CDC art. 49</strong> para compras realizadas fora de estabelecimentos comerciais — o que inclui as compras feitas pelo site e pelo WhatsApp. Você tem <strong>7 dias corridos</strong> a partir da data de recebimento para solicitar a devolução, sem precisar apresentar justificativa.</p>
+            <p>Para a devolução por arrependimento, o produto deve:</p>
             <ul>
-                <li>Estar lacrado e na embalagem original, sem sinais de abertura ou uso;</li>
-                <li>Ser devolvido fisicamente à Iraná Natural em perfeitas condições.</li>
+                <li>Ser devolvido com tudo o que acompanhou o pedido, de preferência na embalagem original;</li>
+                <li>Ser enviado à Iraná Natural com o código de postagem que fornecemos.</li>
             </ul>
-            <p>O <strong>frete de retorno é por conta da Iraná Natural</strong>: você recebe o código de postagem pelo WhatsApp e não paga nada pelo envio. O reembolso cobre apenas o valor do produto — o frete pago na compra original não é reembolsado. O valor devolvido é processado em até 3 dias úteis após o recebimento e aprovação do produto.</p>
+            <p>O <strong>frete de retorno é por conta da Iraná Natural</strong>: você recebe o código de postagem pelo WhatsApp e não paga nada pelo envio. O reembolso cobre todo o valor pago, incluindo o frete da compra original, e é feito em até 3 dias úteis após recebermos o produto.</p>
 
             <div class="alerta-info">
                 <strong>Atenção:</strong> o prazo de 7 dias começa a contar na data em que o produto é entregue, não na data do pedido. Solicitações fora do prazo não podem ser aceitas como arrependimento, mas podem ser analisadas sob outros critérios se houver defeito ou divergência.
@@ -150,7 +150,7 @@
             </ul>
 
             <div class="alerta-info">
-                <strong>Para reembolso por arrependimento:</strong> o valor devolvido corresponde ao preço pago pelo produto. O frete da compra original não é reembolsado. Para defeito, avaria ou produto divergente, o reembolso cobre o valor integral pago, incluindo o frete proporcional ao item devolvido quando aplicável.
+                <strong>Para reembolso por arrependimento:</strong> o valor devolvido é o total pago, incluindo o frete da compra original (CDC art. 49, parágrafo único). Para defeito, avaria ou produto divergente, o reembolso cobre o valor integral pago, incluindo o frete proporcional ao item devolvido quando aplicável.
             </div>
 
             <h2>Troca por produto equivalente</h2>
@@ -174,8 +174,8 @@
                 <li>Defeito, avaria ou divergência reportados após 30 dias corridos do recebimento.</li>
             </ul>
 
-            <h2>Produto com sinais de uso (arrependimento)</h2>
-            <p>Devoluções por arrependimento só são aceitas com o produto <strong>lacrado e sem qualquer sinal de abertura ou uso</strong>. Produtos abertos, parcialmente utilizados ou sem embalagem original não são elegíveis para devolução por arrependimento — independentemente do prazo.</p>
+            <h2>Abertura da embalagem (arrependimento)</h2>
+            <p>Abrir a embalagem para conhecer o produto não impede a devolução por arrependimento. Pedimos apenas que ele não tenha sido consumido ou danificado além do necessário para conhecê-lo.</p>
 
             <h2>Mau uso e armazenamento inadequado</h2>
             <ul>
