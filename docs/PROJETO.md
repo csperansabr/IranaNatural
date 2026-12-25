@@ -1466,3 +1466,22 @@ Trocar as fotos de 1–3 MB (PNG e JPEG de 3000×4000) por versões leves e padr
 
 ### Rollback
 Rodar `rollback-imagens.sql` (as páginas voltam aos arquivos originais, que continuam no servidor até o passo 6) e reverter o commit. A migration pode ficar (colunas opcionais) ou sair pelo bloco de ROLLBACK dela.
+
+---
+
+## Sprint v8.11 — Data de publicação do vídeo com hora e fuso (2026-12-25)
+
+### Objetivo
+Corrigir os dois avisos do Search Console no vídeo da home: "Falta o fuso horário da propriedade datetime uploadDate" e "O valor de datetime para uploadDate não é válido". O `VideoObject` trazia só a data (`2026-12-13`).
+
+### O que mudou
+- `app/Controllers/HomeController.php`: `uploadDate` passa a `2026-12-13T12:05:30-03:00` (ISO 8601 com hora e fuso de Brasília; horário do arquivo de vídeo publicado em 13/12). O valor é fixo de propósito: só muda se o vídeo for trocado.
+- Sem mudança de banco.
+- Branch criada sobre a v8.9 (versão em produção). A v8.10 (frete de devolução) não está incluída.
+
+### Implantação
+1. `ftp-sync.ps1 -DryRun` → ok do Cleiton → envio sem `-Delete`.
+2. Conferir a home no Teste de pesquisa aprimorada e clicar em "Validar correção" no Search Console.
+
+### Rollback
+Reverter o commit e publicar o `HomeController.php`.

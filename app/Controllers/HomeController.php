@@ -28,7 +28,8 @@ class HomeController extends Controller
                 'description'  => 'Chás, incensos e banhos de ervas feitos à mão, com ingredientes selecionados e o respeito que vem da ancestralidade.',
                 'thumbnailUrl' => APP_URL . '/assets/video/irana-manifesto-16x9-poster.jpg',
                 'contentUrl'   => APP_URL . '/assets/video/irana-manifesto-16x9.mp4',
-                'uploadDate'   => '2026-12-13',
+                // ISO 8601 com hora e fuso (exigência do Google); atualizar só se o vídeo for trocado
+                'uploadDate'   => '2026-12-13T12:05:30-03:00',
                 'duration'     => 'PT30S',
                 'publisher'    => ['@type' => 'Organization', 'name' => APP_NAME, 'url' => APP_URL],
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)],
